@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>MY SUGAR Cody</title>
+<meta name="claude:search" content="혈당 기록과 12주 저녁 운동을 한곳에서 하는 휴대폰용 당뇨 관리 앱입니다. 혈당, 혈압, 체중, 약, 식사를 적고, 타이머를 따라 걷기와 근력운동을 하고, 그래프와 걷기 효과를 봅니다. 식품교환표에서 음식을 골라 하루 탄수화물 양도 셉니다. 병원 검사 수치와 목표, 당뇨 공부 자료도 있습니다. 홈 맨 위에 12주 달성률 동그라미 그래프가 있습니다. 혈당 수첩, 운동 체크리스트. 아래 단추 5개와 오른쪽 위 햄버거 메뉴로 옮겨 다니고, 적는 창은 아래에서 올라옵니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap">
+<style>
+/* 간격 규칙: 크기는 8, 16, 24만 써요
+   --in 묶음 안 8px / --side 왼쪽 시작 줄과 카드 안쪽 16px / --out-gap 묶음 사이 24px / --tap 단추 높이 48px */
+:root{--in:8px;--side:16px;--out-gap:24px;--tap:48px;color-scheme:light dark;--bg:light-dark(#fff,#1d1026);--ink:light-dark(#2c1238,#fbeee6);--soft:light-dark(#6b5474,#cdb5cf);--line:light-dark(#e6dbe8,#46304f);--tint:light-dark(#fff0e6,#331d3d);--plum:light-dark(#4a1f5c,#d9a9e8);--hot:light-dark(#c63c14,#ff8a5e);--onhot:light-dark(#fff,#2c1238);--err:light-dark(#b3201d,#ffb0a6);--out:light-dark(#efe3ea,#12081a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--out);color:var(--ink);font:17px/1.6 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.big{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800;line-height:1.3;letter-spacing:-.02em;margin:0}
+h2{font-size:22px}h3{font-size:19px}.big{font-size:32px;font-variant-numeric:tabular-nums}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:var(--tap);border:0;background:none;border-radius:10px;padding:var(--in) var(--side)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.go{background:var(--plum);color:var(--bg);font-weight:800}.line{border:1.5px solid var(--plum);color:var(--plum);font-weight:600}
+button:disabled{color:var(--soft);border-color:var(--line);cursor:default}::placeholder{color:var(--soft);opacity:1}
+input,textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:var(--in) var(--side)}
+a{color:var(--hot);font-weight:600}small,.s{font-size:16px;color:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:440px;height:100%;margin:auto;background:var(--bg);display:flex;flex-direction:column;position:relative}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--line)}
+.layer{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);overscroll-behavior:contain}
+#detail{z-index:2}.layer:focus,#sheet:focus{outline:none}
+.chev{display:block;width:10px;height:10px;border:solid var(--plum);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+#back{display:flex;align-items:center;gap:var(--in);padding:0 var(--side) 0 0;color:var(--plum);font-weight:600}#back .chev{transform:rotate(-135deg)}
+#wrap{position:absolute;inset:0;z-index:10;overflow:hidden}#shade{position:absolute;inset:0;background:rgba(20,6,28,.55)}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;display:flex;flex-direction:column;background:var(--bg);border-radius:24px 24px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}
+#grip{display:grid;grid-template-columns:1fr auto;gap:var(--in);align-items:center;padding:var(--in) var(--side) var(--side);touch-action:none;cursor:grab}
+#grip>i{grid-column:1/-1;justify-self:center;width:48px;height:5px;border-radius:3px;background:var(--soft)}
+#sbody{overflow-y:auto;overscroll-behavior:contain}#sbody section{border:0}
+.pre{white-space:pre-wrap}.pic{background:var(--tint);border-radius:10px;padding:var(--side)}.pic svg{display:block;width:100%;max-height:240px}
+.how{margin:0;padding-left:24px;display:grid;gap:var(--in)}
+.days{list-style:none;margin:0;padding:0}.days li{display:grid;grid-template-columns:24px 1fr auto;gap:var(--in);padding:var(--side) 0;border-top:1px solid var(--line)}.days .okk{color:var(--hot)}.blk{display:block}
+section>.pic+h2,section>ul+p,section>ol+p{margin-top:16px}
+section{padding:var(--out-gap) var(--side);border-bottom:1px solid var(--line);display:grid;gap:var(--in)}
+/* 묶음이 바뀌는 곳: 8 + 16 = 24px */
+section>*+:is(.go,.line,.adj,.two,.warn,h3,label),section>:is(div,.adj,.go)+p,section>.fig+div,section>p+div{margin-top:16px}
+section>h2+.two,section>h3:not(.x)+label,section>.go+.line,section>.two+p{margin-top:0}
+section>div:has(>:is(.wk,.rec,.mv)){display:grid;gap:var(--in)}
+#msg{background:var(--plum);color:var(--bg);padding:var(--in) var(--side);font-size:16px}
+.hero{padding:0;display:block;border:0}.hero svg{display:block;width:100%;height:auto}
+.day{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;padding:var(--in) var(--side);background:var(--tint)}
+.day>button{font-size:24px;padding:0;color:var(--plum);text-align:left}.day>button:last-child{text-align:right}.day small button{color:var(--plum);padding:0 var(--side)}.day b{display:block}
+.step{display:grid;grid-template-columns:48px 1fr auto;gap:var(--in);align-items:center;padding:var(--side) 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0;padding-top:var(--in)}.step:last-of-type{padding-bottom:0}.step b{display:block;line-height:1.3}
+.tick{width:48px;height:48px;border:2.5px solid var(--plum);border-radius:50%;padding:0;color:transparent;font-weight:800;font-size:20px}
+.tick:disabled{color:transparent}
+.tick[aria-pressed=true],.tick[aria-pressed=true]:disabled{background:var(--plum);color:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--out-gap) var(--side)}label{display:grid;align-content:start;gap:var(--in);font-weight:600}
+.num{font-size:22px;font-weight:800}
+.warn{background:var(--tint);padding:var(--side);border-radius:10px;border:1.5px solid var(--err)}
+.adj{display:flex;align-items:center;justify-content:space-between;gap:8px}.adj button{font-size:22px;width:48px;height:48px;padding:0}.adj span{flex:1}.adj .num{min-width:64px;text-align:center}
+.fig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.fig b{display:block;font:800 26px/1.3 "Gothic A1",sans-serif;letter-spacing:-.02em;color:var(--plum)}
+.wk{width:100%;text-align:left;display:grid;grid-template-columns:64px 1fr auto 16px;gap:var(--in);align-items:center;padding:var(--side) 0 var(--in);border-radius:0;border-top:1px solid var(--line)}
+.wk .n{font-weight:800}.wk.now .n,.wk.now .c{color:var(--hot)}
+.dots{display:flex;gap:var(--in);margin-top:var(--in)}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}.dots i.on{background:var(--hot);border-color:var(--hot)}
+.plan{list-style:none;margin:0;padding:var(--side);background:var(--tint);border-radius:10px;display:grid;gap:var(--in)}.blk{display:block}.plan li{display:grid;grid-template-columns:24px 1fr;gap:var(--in)}
+.mv{display:grid;grid-template-columns:72px 1fr 16px;gap:var(--side);align-items:center;padding:var(--in) 0;border-top:1px solid var(--line);width:100%;text-align:left;border-radius:0}
+.mv svg{background:var(--tint);border-radius:10px;width:72px;display:block}
+.rec{display:grid;grid-template-columns:76px 1fr 1fr;gap:var(--in);padding:var(--in) 0;border-top:1px solid var(--line);width:100%;text-align:left;border-radius:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:var(--in) var(--side);border-bottom:1px solid var(--line)}
+#view:focus{outline:none}header h1{font-size:20px;color:var(--plum)}
+#burger{width:48px;height:48px;padding:16px 0 16px 24px;display:grid;align-content:space-between}
+#burger i{display:block;height:3px;border-radius:2px;background:var(--plum)}
+#menu{position:absolute;z-index:5;top:65px;left:0;right:0;background:var(--bg);border-bottom:3px solid var(--plum);display:grid;gap:var(--in);padding:var(--in) 0}
+#menu button{font-weight:600;font-size:18px;height:var(--tap);text-align:left;padding:0 var(--side);border-radius:0}
+#menu button[aria-current=page]{color:var(--hot);background:var(--tint)}
+.err{color:var(--err);font-size:16px;font-weight:600;line-height:1.4}.err:empty{display:none}
+[aria-invalid=true]{border:2.5px solid var(--err)}
+.link{display:flex;align-items:center;min-height:48px}
+#timer{background:var(--plum);color:var(--bg);display:grid;gap:var(--in);padding:var(--side)}
+.trow{display:grid;grid-template-columns:1fr auto;gap:var(--side);align-items:center}.trow span{display:block;font-size:16px;line-height:1.4}
+#tleft{font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tline{height:8px;border-radius:4px;border:1px solid currentColor;overflow:hidden}.tline i{display:block;height:100%;background:currentColor}
+.tbtn{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:var(--in)}#timer button,#toast button{border:1.5px solid currentColor;font-weight:600;padding:0 var(--in)}
+#timer .pri{background:var(--bg);color:var(--plum);font-weight:800}
+#toast{display:flex;align-items:center;gap:var(--side);padding:var(--in) var(--side);background:var(--ink);color:var(--bg)}#toast span{flex:1}#toast button{flex:none;padding:0 var(--side)}
+.step .mm{font-variant-numeric:tabular-nums}.step.on b{color:var(--hot)}
+.meter{display:grid;grid-template-columns:1fr auto;gap:var(--in);margin-top:var(--in)}.meter>i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.meter>i>i{display:block;height:100%;border-radius:4px;background:var(--hot)}.meter b,.rec{font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:var(--in)}.seg button{border:1.5px solid var(--line);color:var(--soft)}.seg [aria-pressed=true]{border-color:var(--plum);background:var(--tint);color:var(--plum);font-weight:800}
+.rec{grid-template-columns:48px 1fr 1fr!important}.rec .hi{color:var(--err);font-weight:800}
+.bad{color:var(--err);border-color:var(--err)}
+section>.meter+:is(p,.line),section>.meter+p{margin-top:16px}section>.line+.line{margin-top:0}
+/* PC처럼 넓은 화면에서는 휴대폰 모양(폭 390px)으로 보여요 */
+@media (min-width:560px){
+body{display:grid;place-items:center}
+#app{box-sizing:content-box;width:390px;height:min(844px,calc(100% - 48px));margin:0;border:8px solid #2c1238;border-radius:44px;overflow:hidden;box-shadow:0 0 0 2px #8d6a99}
+}
+
+/* ---------- 합치면서 더한 모양 ---------- */
+details{border:1.5px solid var(--line);border-radius:10px}section>*+details{margin-top:var(--in)}
+summary{min-height:var(--tap);padding:var(--in) var(--side);font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:var(--side);list-style:none}
+summary::-webkit-details-marker{display:none}summary::after{content:"";flex:none;width:10px;height:10px;border:solid var(--plum);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px)}
+details[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}summary small{font-weight:400}
+.in{display:grid;gap:var(--side)}details>.in{padding:var(--in) var(--side) var(--side)}.in.two{gap:var(--out-gap) var(--side)}details>p{padding:0 var(--side) var(--in)}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:var(--in);align-items:start}.mrow .line{margin-top:35px}
+.stat{display:grid;align-content:start}.stat .big{white-space:nowrap}.stat b{line-height:1.4}.hi{color:var(--err)}
+.tbl{overflow-x:auto;border:1.5px solid var(--line);border-radius:10px}details>.tbl{margin:0 var(--side) var(--side)}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:var(--in)}th{background:var(--tint);font-weight:800}tr+tr td,thead+tbody td{border-top:1px solid var(--line)}
+.wide table{width:max-content}.wide :is(th,td){max-width:200px;min-width:72px}.wide :is(th,td):first-child{position:sticky;left:0;background:var(--bg);max-width:120px}.wide th:first-child{background:var(--tint)}
+.toc{display:grid}.toc button{text-align:left;border-top:1px solid var(--line);border-radius:0;padding:var(--in) 0;font-weight:600}.toc button:first-child{border-top:0}.toc .sub{padding-left:24px;font-weight:400}
+.gh .line{justify-self:start;margin-bottom:var(--in)}.gt{font-size:28px}ul:not(.plan,.days){margin:0;padding-left:24px;display:grid;gap:var(--in)}
+.nt{background:var(--tint);padding:var(--side);border-radius:10px;margin-top:var(--in)}.pn{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--in)}.pn small{display:block;color:inherit}
+.warn p+b{display:block;margin-top:var(--side)}#menu{max-height:calc(100% - 65px);overflow-y:auto}#menu button{flex:none}
+/* 식사 기록 */
+.four{grid-template-columns:repeat(4,1fr)}.four button{padding:0}.meter.one{grid-template-columns:1fr}
+.ml+.ml{border-top:1px solid var(--line);margin-top:var(--side);padding-top:var(--side)}.mh{display:flex;justify-content:space-between}.mh b{color:var(--hot)}
+.fr{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--in)}.fr button{color:var(--plum);padding:0 0 0 var(--in);font-size:16px;font-weight:600}
+.xs button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:var(--side);text-align:left;border-top:1px solid var(--line);border-radius:0}.xs b{flex:none;color:var(--hot)}
+
+/* ---------- 마무리: 카드 화면, 아래 메뉴, 상태 표시 ---------- */
+:root{--ground:light-dark(#f5eff3,#140a1b)}
+.layer{background:var(--ground)}.layer>section:not(.hero){background:var(--bg);margin:var(--in);border:1px solid var(--line);border-radius:16px;padding:var(--side)}
+.layer>section:not(.hero)+section:not(.hero){margin-top:var(--side)}.layer>section:last-child{margin-bottom:var(--out-gap)}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#bar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--bg);padding:0 var(--in) env(safe-area-inset-bottom,0px)}
+#bar button{display:grid;justify-items:center;gap:0;padding:var(--in) 0;font-size:16px;line-height:1.4;color:var(--soft);border-radius:0;border-top:3px solid transparent;margin-top:-1px}
+#bar [aria-current=page]{color:var(--plum);font-weight:800;border-top-color:var(--plum)}
+#menu p{padding:var(--in) var(--side) 0;font-size:16px;color:var(--soft)}#menu{gap:0}#menu button{width:100%}
+.day>button{display:grid;align-items:center;justify-items:start}.day>button:last-child{justify-items:end}.day>button:disabled{opacity:.35}
+.todos{display:grid}.todo{display:grid;grid-template-columns:40px 1fr 24px;gap:var(--side);align-items:center;text-align:left;padding:var(--in) 0;border-radius:0;border-top:1px solid var(--line)}.todo:first-child{border-top:0}.todo b,.todo small{display:block;line-height:1.4}.todo>.ic{color:var(--soft)}
+.bub{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--plum)}.todo.ok .bub{background:var(--plum);color:var(--bg)}
+.pill{justify-self:start;font-size:16px;padding:0 var(--in);border-radius:8px;background:var(--ground);margin:4px 0}.pill.ok{background:var(--tint);color:var(--plum)}.pill.no{background:var(--err);color:var(--bg)}
+::placeholder{font-weight:400;font-size:17px}label small{font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:var(--in)}.chips button{border:1.5px solid var(--line);text-align:left}.chips b{color:var(--hot)}.af{margin-top:var(--in)}
+.big{letter-spacing:-.02em}.stat .big small{letter-spacing:0;font-weight:400}
+#msg{background:var(--tint);color:var(--ink);border-bottom:1px solid var(--line)}
+.go{box-shadow:0 1px 2px #2c123840}.go:active,.line:active,.todo:active,.chips button:active,.xs button:active{opacity:.7}
+@media (max-width:359px){.stat .big{font-size:26px}#bar button{font-size:16px}}
+/* 체크 동그라미: 보이는 크기 28px, 누르는 넓이는 48px */
+.step{grid-template-columns:38px 1fr auto;padding:var(--in) 0}
+.tick,.tick[aria-pressed=true],.tick[aria-pressed=true]:disabled{border:0;background:none}
+.tick{position:relative;z-index:0;margin-left:-10px;display:grid;place-items:center;font-size:16px;line-height:1}
+.tick::before{content:"";position:absolute;z-index:-1;inset:10px;border:2px solid var(--plum);border-radius:50%}
+.tick[aria-pressed=true]::before{background:var(--plum)}
+/* 홈 맨 위 달성률 동그라미 */
+.layer>.hero{display:grid;grid-template-columns:128px 1fr;gap:var(--side);align-items:center;padding:var(--out-gap) var(--side);background:#4a1f5c;color:#fff}
+.hero svg{width:128px}.hero h2{font-size:20px;margin-bottom:var(--in)}.wk5{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--in);margin-top:var(--in)}.wk5 i{height:8px;border-radius:4px;background:#7d4f90}.wk5 .on{background:#ff8a5e}
+/* 화면 전환: 상세는 목록 위에, 시트는 모든 것 위에 */
+.ghost{z-index:3}#sbody section{padding:var(--side)}#sbody section+section{border-top:1px solid var(--line)}#sbody>.day{border-bottom:0}
+#app:has(#wrap:not([hidden])) #toast{position:absolute;left:0;right:0;bottom:0;z-index:11}#app:has(#toast:not([hidden])) #sbody{padding-bottom:72px}
+/* 메뉴 화면으로 들어갈 때 뒤에 깔리는 화면, 검사 수치 줄 */
+.under{z-index:0}#view{z-index:1}.ghost,#detail{box-shadow:-8px 0 24px rgba(20,6,28,.18)}
+.lab{display:grid;grid-template-columns:1fr 16px;align-items:center;gap:var(--side);width:100%;text-align:left;border-top:1px solid var(--line);border-radius:0;padding:var(--side) 0}.lab b{font-weight:600}
+</style>
+</head><body>
+<div id="app">
+<header><button id="back" hidden><i class="chev"></i><span>뒤로</span></button><h1 id="title">MY SUGAR Cody</h1><button id="burger" aria-expanded="false" aria-controls="menu" aria-label="메뉴 열기"><i></i><i></i><i></i></button></header>
+<nav id="menu" aria-label="모든 메뉴" hidden><p>매일 쓰기</p><button data-tab="home">홈</button><button data-tab="today">운동</button><button data-tab="log">혈당과 몸 기록</button><button data-tab="food">식사 기록</button><p>돌아보기</p><button data-tab="trend">흐름과 지난 기록</button><button data-tab="weeks">12주 계획</button><button data-tab="test">검사 수치와 목표</button><p>배우기</p><button data-tab="how">운동법</button><button data-tab="guide">당뇨 공부</button></nav>
+<div id="msg" role="status">기록을 불러오는 중이에요.</div>
+<div id="stage"><main id="view" class="layer" tabindex="-1"></main><div id="detail" class="layer" role="region" aria-labelledby="title" tabindex="-1" hidden></div></div>
+<div id="toast" role="status" hidden><span id="ttext"></span><button id="tundo">되돌리기</button></div>
+<div id="timer" role="group" aria-label="운동 타이머" hidden><div class="trow"><div><b id="tname"></b><span id="tdesc"></span></div><b id="tleft"></b></div><div class="tline"><i id="tbar"></i></div><div class="tbtn"><button id="tstop">그만</button><button id="tpause">멈춤</button><button id="tnext" class="pri">다 했어요</button></div></div>
+<nav id="bar" aria-label="자주 쓰는 메뉴"><button data-tab="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</button><button data-tab="today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M13 9l-2 6 4 3v4M11 15l-2 4-4 2M7 12l2-3 4-1 3 3h3"/></svg>운동</button><button data-tab="log"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 5-6 8-6 11a6 6 0 0 0 12 0c0-3-2-6-6-11z"/></svg>기록</button><button data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4M8 21h8"/></svg>식사</button><button data-tab="trend"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg>흐름</button></nav>
+<div id="wrap" hidden><div id="shade"></div><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1"><div id="grip"><i></i><h2 id="stitle"></h2><button id="sclose" class="line">닫기</button></div><div id="sbody"></div></div></div>
+</div>
+<script>
+/* 당뇨 공부 내용. TOPICS 목록에 주제를 더하면 화면에 나와요 */
+function S(h,o){o=o||{};return {h:h,items:o.items||[],rows:o.rows||[],note:o.note||'',warn:o.warn||'',links:o.links||[]}}
+var TOPICS = [
+  { label: '당뇨병의 정의', page: '04', lead: '혈액 속 포도당(혈당)이 필요 이상으로 높아지는 병이에요.', sections: [
+    S('한마디로', { items: ['밥·빵 같은 탄수화물은 몸에서 포도당으로 바뀌어 에너지로 쓰여요.', '이 포도당이 혈액에 너무 많아진 상태가 고혈당, 이게 계속되는 병이 당뇨병이에요.', '정상인은 췌장(이자)에서 나오는 인슐린 덕분에 혈당이 60~110 mg/dL로 유지돼요.', '인슐린이 부족하거나 잘 안 들으면 혈당이 오르고, 약 170 mg/dL를 넘으면 콩팥이 다 걸러내지 못해 당이 소변으로 나와요(요당).'] }),
+    S('진단은 소변이 아니라 혈당으로', { items: ['소변에 당이 나오느냐가 아니라 식전·식후 혈당이 높으냐가 기준이에요.', '수첩 기준 국내 환자는 약 200만 명, 성인 약 10%이고 그중 절반은 자신이 환자인지 몰라요.', '늘어나는 이유: 서구식 식사, 운동 부족, 비만, 고령화, 스트레스.'] }),
+    S('용어 풀이', { note: '인슐린 = 혈당을 세포 안으로 넣어 낮춰 주는 호르몬. 췌장 = 위 뒤쪽에 있는 소화·호르몬 기관(이자).' })
+  ]},
+  { label: '당뇨병의 원인', page: '05', lead: '환경·유전·면역, 세 가지 원인이 겹쳐서 생겨요.', sections: [
+    S('① 환경적 요인', { items: ['식사: 과식, 탄수화물(설탕 포함)·지방을 너무 많이 먹는 것', '비만: 인슐린이 더 많이 필요해지고 췌장이 점점 지쳐요', '스트레스: 오래 쌓이면 부신피질 호르몬(스트레스 호르몬)이 늘어요', '바이러스 감염: 저항력이 떨어지고 당 처리 능력도 나빠져요', '약: 부신피질 호르몬제(스테로이드), 이뇨제, 경구 피임약을 오래 먹을 때', '노화: 중년 이후 많이 생기고 나이가 많을수록 위험이 커져요'] }),
+    S('② 유전적 요인', { items: ['가족력과 관련이 깊어요. 다만 다른 원인이 함께 작용해요.'] }),
+    S('③ 면역학적 요인', { items: ['면역이 잘못 작동해 인슐린을 만드는 췌장 베타세포를 공격 → 주로 제1형 당뇨병의 원인이에요.'] })
+  ]},
+  { label: '건강한 혈당 관리', page: '06', lead: '꾸준히 재고 기록하는 것이 관리의 시작이에요.', sections: [
+    S('왜 재야 하나요?', { items: ['혈당 변동성(오르내리는 폭)이 크면 합병증 위험이 커질 수 있어요.', '꾸준히 재면 당뇨병·합병증 예방에 도움이 돼요.', '수치를 보고 식단과 운동 계획을 세울 수 있어요.', '저혈당·심한 고혈당을 미리 알아채고 빨리 대처할 수 있어요.', '기록을 들고 가면 의사와 더 알맞은 치료 계획을 세울 수 있어요.'] }),
+    S('혈당이 흔들리면 생기는 일', { rows: [['구분', '어떤 일이?', ''], ['고혈당', '신경 손상으로 발 저림, 시력 저하', '심장 건강에도 영향'], ['저혈당', '어지럼, 피로, 집중력 저하', '심하면 혼수(의식 잃음)']] })
+  ]},
+  { label: '혈당 측정 방식 (BGM·CGM)', page: '08', lead: '손가락으로 재는 방식(BGM)과 센서를 붙여 계속 재는 방식(CGM)이 있어요.', sections: [
+    S('한눈에 비교', { rows: [['', '자가혈당측정 BGM', '연속혈당측정 CGM'], ['재는 것', '혈액', '간질액(세포 사이의 액체)'], ['방법', '손가락 채혈 → 검사지에 묻혀 측정', '피부에 붙인 센서가 자동 측정'], ['횟수', '식사 전후, 취침 전, 새벽, 운동 전후, 저혈당 때 등', '24시간 내내 몇 분마다 자동'], ['장점', '그 순간 수치를 바로 확인', '하루 동안의 흐름(추세)을 볼 수 있음']] }),
+    S('알아둘 점', { items: ['BGM 측정기는 1년에 한 번 이상 병원 수치와 비교해 보세요.', '인슐린 치료 중이면 자가혈당측정을 적극 권장해요(혈당 조절·저혈당 예방).', 'CGM은 혈액 속 당이 간질액으로 옮겨 가는 데 5~15분 걸려서 손가락 측정값과 다를 수 있어요.', '수첩 그래프의 목표 혈당 범위: 70~180 mg/dL'] })
+  ]},
+  { label: '연속혈당측정(CGM) 관리', page: '10', lead: 'CGM은 혈당 흐름을 휴대폰으로 실시간 보여 줘요.', sections: [
+    S('좋은 점', { items: ['휴대폰으로 실시간 수치·추세 확인, 저혈당·고혈당 알람', '매번 손가락을 찌르지 않아도 돼요', '식후 급등, 운동 후 급락, 밤사이 저혈당 같은 패턴을 볼 수 있어요', '의사와 데이터를 공유해 진료에 도움'] }),
+    S('이럴 때 특히 도움돼요', { items: ['혈당이 오르내리는 폭이 클 때', '저혈당이 심하거나 자주 생길 때', '인슐린 치료법을 바꿨을 때', '이유 없이 당화혈색소가 오를 때', '인슐린을 적극적으로 쓰거나 인슐린 펌프를 쓸 때'] }),
+    S('CGM 목표', { note: 'TIR(Time in Range) = 하루 중 혈당이 목표 범위(70~180 mg/dL) 안에 있었던 시간의 비율. 목표 범위 안 시간은 늘리고, 그보다 높거나 낮은 시간은 줄이는 것이 목표예요.' })
+  ]},
+  { label: '당뇨병의 종류', page: '12', lead: '크게 제1형과 제2형, 그리고 몇 가지 특수한 형태가 있어요.', sections: [
+    S('제1형 (인슐린 의존형)', { items: ['주로 30대 이전·어린이에게 생기고 증상이 갑자기 심하게 나타나요.', '인슐린이 거의 안 나와서 인슐린 치료가 꼭 필요해요.', '면역이 췌장 베타세포를 파괴해서 생겨요.'] }),
+    S('제2형 (인슐린 비의존형)', { items: ['보통 40세 이후, 증상이 약하고 서서히 시작돼요.', '대부분 식사·운동요법으로 조절이 가능해요.', '유전 + 비만·과식·약·스트레스가 함께 작용해요.', '인슐린이 조금 부족하고, 있어도 잘 안 듣는 상태(인슐린 저항성)가 원인이에요.'] }),
+    S('그 밖의 형태', { items: ['영양실조형 당뇨병', '이차성 당뇨(다른 병·약 때문), 특히 임신 중 당뇨병', '내당능 장애: 정상(60~110)과 당뇨(126 이상) 사이 상태. 3년 안에 당뇨병이 될 가능성이 약 30%'] })
+  ]},
+  { label: '당뇨병의 증상', page: '13', lead: '대표 증상은 "3다" — 많이 마시고, 많이 먹고, 소변을 많이 봐요.', sections: [
+    S('왜 그런가요?', { items: ['혈당이 높으면 당이 소변으로 빠지며 물을 많이 끌고 나가요 → 소변이 많아짐(다뇨)', '몸에 물이 모자라 목이 마름 → 물을 많이 마심(다음)', '먹은 것이 에너지로 못 쓰이고 빠져나감 → 배고파서 더 먹음(다식)', '그 밖에 피로감, 체중 감소 등'] }),
+    S('주의', { warn: '증상이 전혀 없을 수도 있어서, 모르고 지내다 늦게 진단받는 경우가 많아요.' })
+  ]},
+  { label: '당뇨병의 진단', page: '14', lead: '혈당검사, 포도당 부하검사, 당화혈색소로 진단해요.', sections: [
+    S('이런 분은 검사를 받아 보세요', { items: ['40세 이상이면서 비만', '가까운 친척 중 당뇨병 환자가 있음', '갈증·다음·다뇨·다식·피로·체중 감소', '고혈압, 췌장염, 내분비 질환, 담석증이 있음', '혈압약 중 이뇨제(다이아자이드계)나 스테로이드를 오래 먹음'] }),
+    S('진단 기준표', { rows: [['공복 혈당', '포도당 먹고 2시간 혈당', '판정'], ['126 이상', '200 이상', '당뇨병'], ['100 미만', '140 이상 ~ 200 미만', '내당능 장애'], ['100 이상 ~ 126 미만', '140 미만', '공복혈당 장애']], note: '단위 mg/dL. 당화혈색소(최근 2~3개월 평균 혈당) 6.5% 이상이어도 당뇨병으로 진단해요.' }),
+    S('경구 포도당 내성 검사 (포도당 부하검사)', { items: ['검사 전 3일 이상 평소처럼 활동하고 하루 탄수화물 150g 이상 먹기', '전날 밤부터 10~14시간 굶고 공복 채혈', '포도당 75g 녹인 물을 5분 안에 마시기', '마시기 시작한 때부터 2시간 뒤 채혈 (필요하면 30·60·90분에도)'] })
+  ]},
+  { label: '당뇨병의 합병증', page: '16', lead: '갑자기 생기는 급성, 오래 쌓여 생기는 만성 합병증이 있어요.', sections: [
+    S('나누어 보면', { items: ['급성: 당뇨병성 케톤산증, 고삼투압 고혈당 상태, 저혈당', '만성: 심혈관 질환, 콩팥(신증), 신경(신경병증), 눈(망막병증)'] }),
+    S('몸의 어디에?', { items: ['눈 — 시력 감퇴, 실명', '심장 — 심장병', '콩팥 — 콩팥 합병증', '신경 — 저림 등 신경 합병증', '성기능 장애', '발 — 발 합병증'] }),
+    S('관리', { note: '예방하려면 정기적인 선별 검사(미리 찾아내는 검사)와 꾸준한 평가·치료가 필요해요.' })
+  ]},
+  { label: '· 급성 합병증', page: '17', lead: '응급 상황이 될 수 있어 꼭 알아 두어야 해요.', sections: [
+    S('케톤산혈증', { items: ['인슐린이 심하게 모자라면 몸이 지방을 태워 에너지를 얻는데, 이때 나오는 케톤체가 피를 산성으로 만들어요.', '호흡·심장박동이 빨라지고 의식을 잃을 수 있어요.'], warn: '반드시 전문병원에 입원해서 치료해야 해요.' }),
+    S('고혈당성 혼수', { items: ['과식, 인슐린 부족, 감염이 원인', '처음엔 소변이 많다가 구토·설사·복통 → 탈수로 혼수'], warn: '사망률이 높아 반드시 입원 치료해야 해요.' }),
+    S('저혈당 (대체로 50~60 mg/dL 이하에서 증상)', { items: ['원인: 식사를 거르거나 줄였을 때, 식사 시간이 불규칙할 때, 인슐린·혈당약을 처방보다 많이 썼을 때', '초기 증상: 창백, 식은땀, 빠른 맥박·두근거림, 배고픔, 손끝 저림, 어지럼, 떨림', '진행되면: 두통, 졸림, 물체가 둘로 보임, 말이 어눌, 경련, 의식 잃음'] }),
+    S('저혈당 대처법', { warn: '의식이 있으면 → 단순당(빨리 흡수되는 당) 10~15g을 바로 먹고 쉬기. 의식이 없으면 → 절대 먹이지 말고(기도로 넘어갈 수 있음) 바로 병원으로.' })
+  ]},
+  { label: '· 만성 합병증', page: '19', lead: '혈당이 오래 높으면 눈·콩팥·신경, 그리고 큰 혈관이 서서히 손상돼요.', sections: [
+    S('제2형 환자에게 얼마나 흔한가 (수첩 자료)', { rows: [['합병증', '비율'], ['대사증후군', '80.4%'], ['고콜레스테롤혈증', '74.2%'], ['신경병증', '60%'], ['망막증', '35.4%'], ['당뇨병 신장질환', '12.5%'], ['치매', '5.2%']], note: '출처는 수첩에 실린 2011~2024년 국내 조사 자료예요.' }),
+    S('눈 (당뇨병성 망막병증)', { items: ['당뇨 기간이 길수록, 혈당 조절이 나쁠수록 위험', '고지혈증·고혈압·흡연도 위험 요인', '제2형은 진단 즉시 안저검사(눈 속 망막 사진), 이후 매년 안과 검사'] }),
+    S('콩팥 (당뇨병성 신증)', { items: ['발병 15년쯤 되면 소변에 단백질이 새어 나오기 시작', '심해지면 부종(붓기) → 만성 신부전 → 투석·이식이 필요할 수 있음', '미세알부민뇨(소변 속 아주 적은 단백질)가 나오면 고혈압이 있는지 꼭 확인', '혈당 조절이 중요하고, 단백뇨가 있으면 단백질 섭취를 일부 줄여요'] }),
+    S('신경 (당뇨병성 신경병증)', { items: ['50% 이상은 증상이 없어서 발에 상처가 나도 모를 수 있어요', '자율신경(심장·소화 등을 저절로 조절하는 신경)까지 침범할 수 있어 조기 발견이 중요'] }),
+    S('신경 합병증이 있을 때 운동', { rows: [['상태', '권장 운동', '주의할 운동'], ['심한 말초신경병증·발 질환', '체중 부하가 적은 운동: 수영, 자전거, 팔 운동, 고정식 자전거, 물속 걷기', '체중 부하가 큰 운동'], ['심한 자율신경병증', '같음 (기립성 저혈압이면 누워서 타는 자전거)', '고강도 운동 — 시작 전 심장 검사 필요']] }),
+    S('대혈관의 손상 (p.23)', { items: ['당뇨병 환자의 동맥경화(혈관이 굳고 좁아짐)는 일반인보다 더 넓고 심하며 진행도 빨라요. 관련 질환이 생길 확률도 2~4배 높아요.', '동맥경화증: 혈관에 콜레스테롤이 많이 쌓여 생겨요. 뇌출혈, 협심증, 심근경색, 당뇨병성 신증, 망막증 등이 올 수 있어요.', '고혈압: 정확한 원인은 아직 모르지만 동맥경화와 서로 관련이 있어요.', '뇌혈관 경색증: 동맥경화로 뇌혈관이 굳어서 생겨요. 손발 저림, 불안감, 저항력 저하로 인한 감염증·화농증(곪는 것) 등이 나타날 수 있어요.'] })
+  ]},
+  { label: '자가혈당검사', page: '24', lead: '건강하게 살려면 환자 스스로의 생활 관리가 가장 중요해요. 식사 조절, 적당한 운동, 약물요법을 함께 하면서 정기적으로 혈당을 재는 것이 올바른 관리예요.', sections: [
+    S('언제 재야 할까요?', { items: ['사람에 따라 매일, 1주에 1~2회, 또는 정해진 시간에 재요.', '저혈당 증상이 있을 때 → 바로 검사', '몸이 심하게 아플 때 → 하루 4회 이상 측정', '고혈당 증상이 있거나 운동량이 바뀌었을 때 → 검사'] }),
+    S('혈당 조절 목표', { rows: [['구분', '정상', '목표'], ['공복 혈당 (mg/dL)', '70~100', '80~130'], ['식후 2시간 혈당 (mg/dL)', '90~140', '180 미만'], ['당화혈색소 (%)', '5.7 미만', '6.5 미만']], note: '임산부나 고령 환자는 목표가 다를 수 있어요. 의료진과 상의해서 정하세요.' }),
+    S('나의 목표치 정하기 (p.25)', { items: ['제2형 당뇨병의 당화혈색소 목표는 6.5% 미만을 권고해요.', '다만 당뇨병을 앓은 기간이 길어지면 목표를 내 상태에 맞게 계속 조정해야 해요.', '당화혈색소 = 지난 2~3개월간의 혈당을 반영하는 수치'], note: '의사와 정한 나의 목표치(공복·식후 혈당, 당화혈색소)는 「검사 수치와 목표」의 목표 칸에 적어 두세요.' })
+  ]},
+  { label: '식사요법', page: '26', lead: '목표는 올바른 식습관·생활습관으로 고혈압·고지혈증(피 속 기름이 많은 상태) 같은 대사 이상을 바로잡아 합병증을 막고, 좋은 영양 상태를 유지하는 거예요.', sections: [
+    S('식사요법의 기본원칙 6가지', { items: ['1. 매일 일정한 시간에 알맞은 양을 규칙적으로 먹어요. 적절한 열량과 규칙적인 식사가 혈당 조절을 도와요.', '2. 설탕·꿀 같은 단순당을 주의해요. 열량이 농축돼 있고 빨리 흡수돼 혈당을 빨리 올려요.', '3. 식이섬유를 적절히 먹어요. 혈당과 혈중 지방을 낮춰 혈당 조절과 심장·혈관 질환 예방에 도움이 돼요.', '4. 지방은 적당히, 콜레스테롤은 제한해요. 동물성 지방·콜레스테롤은 심혈관 질환 위험을 높이니 줄이고, 식물성 기름으로 적당히 먹어요.', '5. 소금을 줄여요. 짜게 먹으면 혈압이 오를 수 있으니 싱겁게 먹는 습관을 들여요.', '6. 술은 피하는 것이 좋아요. 영양소는 없고 열량만 많아요.'] })
+  ]},
+  { label: '· 식품교환표 활용', page: '27', lead: '식품교환표는 영양소 구성이 비슷한 식품끼리 6가지 식품군으로 묶은 표예요. 같은 식품군 안에서는 같은 "교환 단위량"끼리 서로 바꿔 먹을 수 있어요.', sections: [
+    S('어떻게 쓰나요?', { items: ['6가지 식품군: 곡류군, 어육류군, 채소군, 지방군, 우유군, 과일군', '곡류군은 주식, 어육류군·채소군은 반찬, 지방군은 조리용 기름, 우유군·과일군은 주로 간식으로 먹어요.', '예) 밥 70g(1/3공기)과 식빵 35g(1쪽)은 둘 다 곡류군 1교환 단위 → 열량·영양소가 비슷해 서로 바꿔 먹을 수 있어요.'], note: '교환 단위 = 같은 식품군 안에서 열량·영양소가 비슷해지는 양. 아래 표의 양이 각각 "1교환 단위"예요.' }),
+    S('식품 교환표 — 곡류군 (p.28)', { rows: [['식품군', '1교환 단위량', ''], ['곡류군', '쌀밥 1/3공기 (70g)', '현미밥 1/3공기 (70g)'], ['', '삶은 국수 1/2공기 (90g)', '식빵 1쪽 (35g)'], ['', '고구마 中 1/2개 (70g)', '감자 中 1개 (140g)'], ['', '떡류 (50g)', '밤 大 3개 (60g)'], ['', '도토리묵 1/2모 (200g)', '']] }),
+    S('식품 교환표 — 어육류군', { rows: [['식품군', '1교환 단위량', ''], ['어육류군', '닭고기 가슴살 (40g)', '물오징어 몸통 1/3등분 (50g)'], ['', '새우(중하) 3마리 (50g)', '조갯살 1/3컵 (70g)'], ['', '멸치 잔 것 1/4컵 (15g)', '소고기 사태·홍두깨 등 (40g)'], ['', '돼지고기 안심 (40g)', '계란 中 1개 (55g)'], ['', '두부 1/4모 (80g)', '등푸른생선 小 1토막 (50g)'], ['', '검정콩 2큰술 (20g)', '삼겹살 (40g)'], ['', '닭다리 껍질 포함 (40g)', '소갈비 小 1토막 (40g)'], ['', '비엔나소시지 5개 (40g)', '치즈 1.5장 (30g)']] }),
+    S('식품 교환표 — 지방군 · 우유군 (p.29)', { rows: [['식품군', '1교환 단위량', ''], ['지방군', '들기름·콩기름 1작은스푼 (5g)', '땅콩(볶은 것) 8개, 1큰술 (8g)'], ['', '호두(건조) 中 1.5개 (8g)', '잣 50개, 1큰술 (8g)'], ['', '마요네즈 (8g)', '사우전드·프렌치 드레싱 (15g)'], ['우유군', '우유 1컵 (200mL)', '두유 무가당 1컵 (200mL)'], ['', '전지분유 1/4컵 (25g)', '']] }),
+    S('식품 교환표 — 과일군', { rows: [['식품군', '1교환 단위량', ''], ['과일군', '사과(부사) 中 1/2개 (100g)', '귤 大 1개 (100g)'], ['', '토마토 大 1개 (250g)', '딸기 中 7개 (150g)'], ['', '단감 大 1/3개 (80g)', '수박 中 1쪽 (150g)'], ['', '바나나 中 2/3개 (80g)', '오렌지 大 1/2개 (100g)'], ['', '키위 中 1개 (80g)', '']] }),
+    S('식품 교환표 — 채소군', { rows: [['식품군', '1교환 단위량', ''], ['채소군', '당근 大 1/3개 (70g)', '오이 中 1/3개 (70g)'], ['', '시금치 익혀서 1/3컵 (70g)', '버섯류 (50g)'], ['', '연근 (40g)', '무 (70g)'], ['', '단호박 1/10개 (40g)', '애호박 (70g)'], ['', '콩나물 (70g)', '배추김치 6~7개 (50g)']] })
+  ]},
+  { label: '· 음주', page: '34', lead: '술은 혈당 관리에 영향을 줘요. 꼭 주치의와 상의한 뒤에 마셔요.', sections: [
+    S('당뇨병 환자를 위한 음주 원칙', { items: ['혈당 조절이 잘 되는 경우에만 1~2잔 정도 마실 수 있어요.', '간질환, 고지혈증이 있거나 비만한 당뇨병 환자는 마시지 않아요.', '공복 상태나 운동 직후에는 마시지 않아요.', '당분이 많은 술(과실주, 곡주, 칵테일, 발효주 등)은 곡류군으로 계산해요.', '천천히 마시고, 도수 높은 술은 물에 희석해서 마시는 게 좋아요.', '일부 약물은 알코올과 함께 먹지 않아요.'], warn: '음주 후 다음 날 아침에 저혈당이 올 수 있어요. 아침 혈당검사와 아침식사를 거르지 마세요.' }),
+    S('주류 에너지와 주요 성분 (100g당)', { rows: [['주류', '열량 kcal', '탄수화물 g', '당류 g', '알코올 g'], ['맥주 4.5%', '46', '3.27', '0.17', '3.6'], ['흑맥주 4.2%', '45', '3.06', '0.2', '3.3'], ['소주 17.8%', '212', '0.08', '0', '14.7'], ['청주 16%', '132', '4.24', '3.11', '13.1'], ['막걸리 6%', '46', '1.56', '0.56', '4.4'], ['보드카 40%', '237', '0', '0', '32'], ['고량주 50%', '355', '0', '0', '40'], ['위스키 40%', '244', '0', '0', '34.6'], ['칵테일(위스키+주스) 16.8%', '149', '13.17', '0', '12.3'], ['적포도주 13%', '101', '2.85', '0.6', '10.3'], ['백포도주(샤르도네) 10.7%', '84', '2.16', '0.96', '8.2'], ['복분자주 15%', '132', '7.49', '5.8', '10.5'], ['매실주 10.2%', '155', '20.07', '8.6', '9.3']], note: '출처: 국가표준식품성분표 제10개정판(농촌진흥청). 소주처럼 당이 거의 없는 술도 열량은 높아요.' })
+  ]},
+  { label: '· 외식', page: '35', lead: '외식은 설탕·기름이 많은 고열량 음식이 많아 영양이 치우치고 소금을 많이 먹기 쉬워요.', sections: [
+    S('올바른 외식 방법', { items: ['식사 전에 음식 종류와 한 끼 양을 생각해 두고, 매일 식사량을 일정하게 유지해요.', '외식은 가급적 하루 1회 정도만 해요.', '정해진 식사 시간에서 1시간 이상 벗어나지 않게 제때 먹어요.', '외식한다고 그 전 끼니를 거르지 않아요.', '내 식사 계획에 맞춰 곡류·어육류·채소·지방이 골고루 들어간 음식을 골라요.'] }),
+    S('외식 음식 선택 요령', { items: ['여러 식품이 들어가 균형 잡힌 한식·일식을 고르고, 튀김·볶음이 많은 양식·중식은 자주 먹지 않아요.', '채소를 많이 먹을 수 있는 메뉴를 골라요.', '기름진 음식보다 기름기 적은 살코기를 골라요.', '된장국 국물, 장아찌, 짜거나 기름진 면 국물은 남겨요.', '단 음식, 짜거나 자극적인 음식, 재료와 양을 알 수 없는 음식은 피해요.'] }),
+    S('외식 종류별 열량 (1인분 기준)', { rows: [['열량 kcal', '음식 (제공량)'], ['~300', '버섯전골(300g), 양송이스프(100g), 떡볶이(180g)'], ['300~400', '소불고기(200g), 유부초밥(200g), 탕수육(200g), 깐풍기(150g), 등심스테이크(200g), 함박스테이크(200g), 김밥(230g), 김말이튀김(150g)'], ['400~450', '우동(일식)(700g), 참치김밥(250g)'], ['450~500', '생선초밥 모둠(300g), 캘리포니아롤(300g), 감자튀김(150g), 라면(550g)'], ['500~550', '김치우동(800g), 군만두(220g), 콤비네이션피자(200g), 오징어튀김(150g)'], ['550~600', '돌솥비빔밥(380g), 바지락칼국수(700g), 떡국(700g), 류산슬덮밥(550g), 김치볶음밥(330g)'], ['600~650', '등심돈가스(200g), 기스면(1000g), 스파게티 오일소스(400g), 스파게티 토마토소스(500g)'], ['650~700', '떡만두국(600g), 회덮밥(500g), 삼선짬뽕(900g), 오므라이스(400g)'], ['700~750', '소갈비양념구이(300g), 해물볶음밥(400g)'], ['750~800', '치즈돈가스(250g), 자장면(650g)'], ['800~900', '스파게티 크림소스(400g)'], ['900~1,000', '삼겹살구이(200g)']], note: '1인분 기준이며 식당마다 차이가 있어요.' }),
+    S('패스트푸드 열량 (p.37)', { rows: [['음식', '중량 g', '열량 kcal', '당질 g'], ['햄버거', '100', '270', '35'], ['새우버거', '160', '413', '46'], ['치킨버거', '170', '483', '46'], ['후렌치후라이', '90', '285', '35'], ['치킨 1조각', '105', '295', '7'], ['피자 regular 1조각', '90', '224', '31'], ['피자 large 1조각', '115', '287', '42']] }),
+    S('간식 열량', { rows: [['음식', '중량 g', '열량 kcal', '당질 g'], ['약식', '60', '155', '33'], ['머핀', '90', '212', '41'], ['팥빵', '86', '252', '45'], ['호떡', '70', '326', '55'], ['베이글', '70', '195', '37'], ['도넛, 케이크', '65', '244', '39'], ['쿠키류', '30', '140', '21'], ['스낵과자', '30', '157', '18'], ['아이스크림', '70', '130', '17']], note: '당질 = 혈당을 올리는 탄수화물의 양이에요.' })
+  ]},
+  { label: '운동요법', page: '38', lead: '운동은 칼로리를 써서 식사요법 효과를 높이고 혈당을 직접 낮춰요. 오래 하면 합병증을 막고, 스트레스를 풀어 정신 건강에도 좋아요.', sections: [
+    S('운동이 좋은 점', { items: ['당뇨병 위험군에서 제2형 당뇨병 발생을 줄이고 혈당 조절을 도와요. 제1형에서는 인슐린 효과를 높여 필요량을 줄여요.', '심혈관 질환(심장병, 중풍) 위험이 줄어요. 나쁜 콜레스테롤(LDL)은 줄고 좋은 콜레스테롤(HDL)은 늘며, 심장 혈류·폐 기능·고혈압이 좋아져요.', '비만형 당뇨병에서 체중 감량을 위한 식사요법의 보조 수단으로 효과가 커요.', '근육 등 몸 조직에서 인슐린이 더 잘 들어 고혈당이 좋아지고, 인슐린·먹는 혈당약 필요량도 줄 수 있어요.', '당뇨병 환자에게 약해지기 쉬운 근력이 좋아져요.', '피의 끈적임(점성도)을 낮춰 혈액순환을 돕고, 혈전증(피가 굳어 혈관을 막는 병) 예방에도 도움이 돼요.', '마음의 안정, 불안 해소, 숙면, 스트레스 해소로 삶의 질이 높아져요.'] }),
+    S('1시간 운동할 때 소모되는 칼로리 (p.39)', { rows: [['종류', 'kcal', '종류', 'kcal'], ['가벼운 가사', '120~150', '스키', '480~600'], ['자전거 (9.6km/시간)', '240~300', '자전거 (21km/시간)', '600~660'], ['탁구, 배드민턴, 배구', '300~360', '수영', '720'], ['빠르게 걷기 (6.4km/시간)', '360~420', '빨래', '180'], ['아주 빠르게 걷기 (8km/시간)', '420~480', '골프', '240~300'], ['테니스 (단식)', '420~480', '자전거 (12.8km/시간)', '300~360'], ['달리기 (9km/시간)', '600~660', '에어로빅', '300~360'], ['체조', '180', '자전거 (16km/시간)', '360~420'], ['정원손질', '340', '수상스키', '420~480'], ['걷기 (5.6km/시간)', '240~300', '자전거 (19.2km/시간)', '480~600'], ['볼링', '240~300', '계단 오르내리기', '310'], ['테니스 (복식)', '300~360', '등산', '780'], ['스케이팅 (6.4km/시간)', '360~420', '설거지', '270'], ['자전거 (17.6km/시간)', '420~480', '', '']] }),
+    S('약물 치료 중일 때 운동 주의점 (p.40)', { items: ['1. 인슐린을 맞는 경우 공복에 운동하면 심한 저혈당이 올 수 있어요 → 식후에 운동하세요.', '2. 운동 전에 혈당을 재 보세요. 100 mg/dL보다 낮으면 음식을 조금 먹고 운동하세요.', '3. 특히 어르신은 운동·외출할 때 음료수, 사탕, 과자, 크래커 같은 간식을 챙기세요.'], note: '저혈당 대비 간식 예: 설탕 1숟가락(15g), 꿀 1숟가락(15mL = 1큰술), 주스 또는 청량음료 3/4컵(175mL), 요구르트 1개(100mL 기준), 사탕 3~4개', warn: '고혈당이 심할 때 운동하면 합병증이나 케톤혈증이 생기고, 의식이 흐려져 다칠 위험이 있어요.' }),
+    S('운동 전 혈당 점검 (p.41)', { rows: [['운동 전 나의 상태', '가능 여부', '설명'], ['공복 시', '✕', '저혈당 위험'], ['70 mg/dL 이하', '✕', '저혈당 상태 → 운동 금지'], ['100 mg/dL 이하', '△', '꼭 해야 하면 간식 먹고 시작'], ['100~240 mg/dL', '○', '열심히 운동'], ['300 mg/dL 이상', '✕', '고혈당 상태 → 운동 금지'], ['250 mg/dL 이상 + 케톤 발생', '✕', '운동 금지']], note: '운동은 내 운동 능력, 체중, 병력 등을 생각해서 알맞게 계획해야 해요.' }),
+    S('운동 체크리스트', { items: ['① 매일 일지 쓰기: 혈당 수치, 약 복용량, 운동 시간·거리를 기록 → 운동에 따른 혈당 변화를 알 수 있어요.', '② 파트너와 함께: 운동에 따른 혈당 반응에 익숙해질 때까지 함께 운동해 위험에 대비해요.', '③ 당뇨병 인식표 지니기: 저혈당 등 문제가 생길 때 바로 도움을 받기 위해서예요.', '④ 잘 맞는 운동화와 청결: 편한 양말·신발을 신고, 운동 후 발에 상처가 없는지 살펴 바로 치료해요.'], note: '날마다 혈당·운동 기록은 「혈당과 몸 기록」에 남길 수 있어요.' }),
+    S('운동 후 발 마사지 (p.42)', { items: ['① 발 아치 마사지: 발바닥을 위로 향하게 바닥에 놓고, 반대쪽 발뒤꿈치로 아치(발바닥 오목한 곳)를 문질러요.', '② 균형 잡기: 쿠션 위에 올라서서 중심을 한쪽 발에서 다른 발로 옮기기를 반복해요.', '③ 공 굴리기: 골프공·야구공·아령을 발 아치로 굴리며 마사지해요.', '④ 그 밖에: 발가락 최대한 벌렸다 오므리기, 발가락 굽혔다 펴기, 발가락 피아노 치기, 누워서 발 들어 흔들기, 계단 끝에 서서 뒤꿈치 내렸다 올리기'] }),
+    S('운동 횟수', { items: ['너무 자주 하면 근육이 피로해져 오히려 지치고 효과가 떨어져요.', '간격이 너무 길면 매번 처음 하는 것 같아 효과가 줄어요.', '가급적 매일 또는 이틀에 한 번 하세요.', '가정·직장 사정이 안 되면 횟수에 얽매이지 말고 시간 되는 대로라도 꾸준히 하세요.'] }),
+    S('1회 운동 프로그램 (p.43)', { rows: [['구분', '시간', '종류', '방법'], ['준비 운동', '5~10분', '걷기, 체조, 스트레칭', '가볍다~보통이다 수준'], ['본 운동', '20~30분', '근력 운동', '8~15회 반복 가능한 무게, 1~3세트, 운동 자각도 11~15'], ['본 운동', '20~40분', '유산소 운동', '최대 심박수의 50~70% (심박수 100~152회/분), 운동 자각도 12~16'], ['정리 운동', '10분', '운동한 부위 스트레칭', '가볍다~보통이다 수준']], note: '운동 자각도 = 내가 느끼는 힘든 정도를 숫자로 나타낸 것(숫자가 클수록 힘듦). 유산소 운동 = 걷기·자전거·수영처럼 숨이 차게 오래 하는 운동.' })
+  ]},
+  { label: '합병증 동반 시 운동 지침', page: '44', lead: '합병증이 있으면 운동 종류를 골라서 해야 해요. 합병증별로 주의할 점, 권장 운동, 금기 운동(하면 안 되는 운동)을 정리했어요.', sections: [
+    S('자율 신경병증', { items: ['교감·부교감신경(몸을 저절로 조절하는 신경)이 손상되면 운동 중 심박수·혈압·1회 박출량(심장이 한 번에 내보내는 피의 양)이 비정상이 되므로 운동 자각도(내가 느끼는 힘든 정도)를 기준으로 해요.', '탈수와 체온 조절 장애가 생길 수 있어 실내에서, 온도를 일정하게 유지하며 운동해요.'], rows: [['구분', '운동'], ['권장 운동', '고정식 자전거 타기, 스트레칭, 수영 및 수중 운동 등'], ['금기 운동', '줄넘기, 조깅, 에어로빅, 고강도 근력 운동 등']] }),
+    S('말초 신경병증', { items: ['발에 상처를 줄 수 있는 운동은 하지 않아요.', '궤양(헐어서 생긴 상처)이 진행 중이면 수중 운동은 하지 않아요.', '통풍이 잘 되고 발에 잘 맞는 신발을 신어요.', '균형 감각이 많이 필요한 운동은 하지 않아요.'], rows: [['구분', '운동'], ['권장 운동', '고정식 자전거 타기, 맨손체조, 암에르고미터(팔로 돌리는 운동기구) 등'], ['금기 운동', '맨발로 뛰기, 격렬한 구기 운동, 수영, 울퉁불퉁한 길 걷기 등']] }),
+    S('신증 (콩팥 합병증)', { items: ['혈압을 올릴 수 있는 운동과 호흡 참기는 하지 않아요.', '주로 저강도(가벼운) 운동을 권장해요.'], rows: [['구분', '운동'], ['권장 운동', '가벼운 걷기, 고정식 자전거 타기, 맨손체조, 물속 걷기 등'], ['금기 운동', '조깅, 줄넘기, 고강도 근력 운동 등']] }),
+    S('망막증 (눈 합병증, p.45)', { items: ['증식성·심한 비증식성 망막증이면 고강도 근력 운동이나 머리 위로 드는 무거운 운동은 하지 않아요.', '머리를 아래로 숙이거나 힘든 운동은 삼가요.', '운동 강도는 심박수보다 운동 자각도(10~12)를 기준으로 해요.'], rows: [['구분', '운동'], ['권장 운동', '걷기, 고정식 자전거 타기, 맨손체조, 스트레칭 등'], ['금기 운동', '조깅, 라켓 운동, 머리에 충격을 주는 활동, 역기 들기, 복싱 등']] }),
+    S('고혈압', { items: ['무거운 무게를 드는 운동이나 호흡 참기는 삼가요.', '가벼운~중간 강도의 걷기, 자전거처럼 큰 근육을 쓰는 운동을 해요.'], rows: [['구분', '운동'], ['권장 운동', '걷기, 고정식 자전거 타기, 맨손체조, 스트레칭 등'], ['금기 운동', '머리에 충격을 주는 활동, 역기 들기, 복싱, 고강도 근력 운동 등']] }),
+    S('심혈관 질환', { items: ['가벼운 강도로 운동해요.', '운동 중간중간 쉬어요.', '무거운 물건을 들거나 무리하게 힘주는 동작은 하지 않아요.', '상체 운동보다 하체 운동이 좋아요.'], rows: [['구분', '운동'], ['권장 운동', '고정식 자전거 타기, 맨손체조, 가벼운 걷기 등'], ['금기 운동', '혈압을 올리는 운동, 과도한 상체 운동 등']] })
+  ]},
+  { label: '발 관리요법', page: '46', lead: '당뇨병이 있으면 발에 상처가 나도 잘 못 느끼고 잘 낫지 않아요. 매일 발을 살피고 관리하세요.', sections: [
+    S('당뇨병 환자의 발 관리 9가지', { items: ['1. 따뜻한 물과 비누로 매일 닦아요.', '2. 특히 발가락 사이를 습기 없이 잘 말려요.', '3. 발톱은 너무 짧지 않게 일자로 잘라요.', '4. 피부에 로션을 발라 부드럽게 유지해요.', '5. 양말은 매일 갈아 신어요.', '6. 신발 소재는 부드러운 가죽이 좋고, 합성수지 제품은 피해요.', '7. 상처 예방을 위해 맨발로 다니지 않아요.', '8. 잘 맞는 편한 신발을 신어요.', '9. 매일 신발 안을 살펴 상처 낼 만한 것을 없애요.'] })
+  ]},
+  { label: '발 마사지법', page: '47', lead: '발 마사지는 발의 혈액순환을 돕고, 발 상태를 매일 살피는 기회도 돼요.', sections: [
+    S('발 마사지 순서', { items: ['① 발등과 발바닥을 맞잡고 쓸어 올렸다 내리기', '② 발 옆 안쪽과 바깥쪽을 쓸어 올렸다 내리기', '③ 발바닥 용천 부위 눌러주기', '④ 발가락 사이사이를 손가락으로 눌러주기', '⑤ 발등의 발뼈 사이를 엄지손가락으로 밀어주기', '⑥ 발등을 엄지손가락으로 엇갈리며 문지르기', '⑦ 발등에서 발목 쪽으로 쓸어 올리기', '⑧ 복숭아뼈 둘레를 손으로 큰 원을 그리며 문지르기'], note: '용천 = 발바닥 윗부분과 가운데 사이, 사람 인(人)자 모양으로 움푹 들어간 곳이에요.' })
+  ]},
+  { label: '정기 검진', page: '48', lead: '특별한 증상이 없어도 합병증을 일찍 찾아 예방·치료하려면 반드시 정기적으로 검사해야 해요.', sections: [
+    S('당뇨병 환자가 받아야 할 검사', { rows: [['검사 항목', '목표치', '검사 빈도'], ['공복 혈당', '80~130 mg/dL', '수시로'], ['식후 2시간 혈당', '180 mg/dL 미만', '수시로'], ['혈압', '140/85 mmHg 미만', '수시로'], ['체중', '표준체중', '수시로'], ['당화혈색소', '6.5% 미만', '1년에 4회'], ['알부민뇨 (신장)', '30 mg/24hr 미만', '1년에 1회 이상'], ['혈청 크레아티닌 (신장)', '0.5~1.3 mg/dL', '1년에 1회 이상'], ['SGOT (간)', '13~36 IU/L', '1년에 1회 이상'], ['SGPT (간)', '5~33 IU/L', '1년에 1회 이상'], ['총 콜레스테롤', '180 mg/dL 미만', '1년에 1회 이상'], ['중성지방', '150 mg/dL 미만', '1년에 1회 이상'], ['저밀도 콜레스테롤 (LDL)', '100 mg/dL 미만', '1년에 1회 이상'], ['고밀도 콜레스테롤 (HDL)', '남 40 / 여 50 mg/dL 이상', '1년에 1회 이상'], ['흉부 X-선 검사', '정상', '1년에 1회'], ['심전도', '정상', '1년에 1회'], ['안과 검사', '정상', '1년에 1회'], ['자율신경 검사', '정상', '1년에 1회']], note: '크레아티닌 = 콩팥 기능을 보는 피 검사 수치. SGOT·SGPT = 간 기능 수치. 검사 결과는 「검사 수치와 목표」에 적어 두세요.' }),
+    S('주의', { items: ['질환과 관련된 자세한 사항은 전문의와 상의하세요.'] })
+  ]},
+  { label: '백신 접종', page: '49', lead: '당뇨병이 있으면 감염병에 걸렸을 때 더 위험할 수 있어 예방접종이 중요해요.', sections: [
+    S('권고 사항', { items: ['1. 매년 인플루엔자(독감) 백신 접종을 권고해요.', '2. 폐렴사슬알균(폐렴구균) 백신 접종을 고려해요.', '3. COVID-19 백신 접종을 권고해요.'] }),
+    S('백신별 구분', { rows: [['백신', '구분'], ['인플루엔자', '당뇨병이라서 특히 필요성이 강조되는 백신'], ['폐렴사슬알균', '당뇨병이라서 특히 필요성이 강조되는 백신'], ['Td (파상풍-디프테리아)', '일반 권고 기준에 따라 접종'], ['A형 간염', '일반 권고 기준에 따라 접종'], ['B형 간염', '일반 권고 기준에 따라 접종'], ['인유두종바이러스 (HPV)', '일반 권고 기준에 따라 접종'], ['수두', '일반 권고 기준에 따라 접종'], ['MMR (홍역·볼거리·풍진)', '일반 권고 기준에 따라 접종'], ['수막알균', '일반 권고 기준에 따라 접종'], ['대상포진', '일반 권고 기준에 따라 접종']], note: '"일반 권고 기준" = 예방접종을 한 적이 없거나 그 병을 앓은 적이 없을 때 일반적인 기준에 따라 맞는 백신이에요. 내가 맞아야 할 백신은 의사와 상의하세요.' })
+  ]},
+  { label: '의약품정보 (KPIC 바로가기)', page: '', toc: true, src: '앱 기능 · 더 많은 정보', lead: '한국의약품정보센터(KPIC, health.kr)에서 제품·성분·복약·질병 정보를 찾아볼 수 있어요. 누르면 새 창에서 열려요.', sections: [
+    S('의약품정보', { links: [['제품정보', 'https://health.kr/searchDrug', '약·건강기능식품 제품 찾기'], ['성분정보', 'https://health.kr/searchIngredient/KPICeffect_result.asp?kpic_atc=K', '성분과 약효 분류 보기'], ['복약정보', 'https://health.kr/drug-info/medication', '약을 먹는 방법과 주의할 점'], ['질병정보', 'https://health.kr', '질병에 대한 정보']], note: '한국의약품정보센터(KPIC, health.kr) 사이트가 새 창에서 열려요.' }),
+    S('더 많은 정보', { links: [['더 많은 정보 보기', 'https://www.health.kr/', '새 창에서 열려요', 'big']], note: '링크가 열리지 않으면 주소를 복사해 인터넷 앱에서 여세요. www.health.kr', warn: '사이트의 정보는 일반 안내예요. 내 약과 영양제는 주치의나 약사와 상의하세요.' })
+  ]},
+  { label: "· 제품정보 (내 영양제·약)", page: '', toc: true, src: '앱 기능 · 내 약 목록(약 복용 체크)', lead: "약 복용 체크 앱에 적어 둔 영양제와 일반의약품 7가지예요. 제품 표시 내용을 옮긴 것이고, 효과를 확인한 내용은 아니에요.", sections: [
+    S("퓨어 코큐텐 코엔자임Q10 미니캡슐 · 비타민마을", {"rows": [["항목", "내용"], ["분류", "건강기능식품"], ["내용량", "12g (400mg x 30캡슐)"], ["1일 섭취량 당", "코엔자임Q10 100mg"], ["캡슐", "식물성 캡슐 (소·돼지·생선 유래 젤라틴 미사용)"], ["포장", "개별 PTP 포장"]], "items": ["표시: 건강기능식품 · GMP · 식물성 캡슐"]}),
+    S("퓨어 코큐텐 코엔자임Q10 미니캡슐 · 포장 표시 문구", {"items": ["소화, 흡수에 용이한 식물성 캡슐", "1일 섭취량 코큐텐 최대치 함유", "혈압·항산화 케어 관리"]}),
+    S("웰벳엑스 베르베린 1000mg · Natural Factors", {"rows": [["항목", "내용"], ["분류", "보충제 (Dietary Supplement)"], ["내용량", "식물성 캡슐 120정"], ["1회 제공량", "캡슐 2정 (용기당 60회)"], ["성분 / 함량", "베르베린HCl (Berberis vulgaris 추출물, 뿌리) 1,000mg"]], "items": ["표시: 채식주의자/비건에 적합 · 우수한 품질 · ISURA 인증"], "note": "하루 영양소 기준치는 설정되지 않았습니다. 위 내용은 판매 페이지의 표시 내용입니다."}),
+    S("웰벳엑스 베르베린 1000mg · 제품소개", {"items": ["베르베린은 매자나무, 골든실, 오레곤포도 등 다양한 식물에서 발견되는 천연 식물성 화합물입니다.", "심혈관계 건강 강화", "장 건강 개선", "친환경 매자나무 원료 사용", "ISURA 인증: 독립 기관 검증, 오염 물질 800개 이상 검사 완료", "유전자 변형 성분 무함유, 클린 인증"]}),
+    S("알래스카 알티지 오메가 에센스 1000 · 담백하루", {"rows": [["항목", "내용"], ["식품유형", "건강기능식품"], ["용량", "30캡슐 (1,252mg/캡슐, 총 37.56g)"], ["섭취량·방법", "1일 1회, 1회 1캡슐을 충분한 물과 함께 섭취"], ["원료", "EPA 및 DHA 함유 유지[정제어유, d-토코페롤(혼합형/미국산)], 비타민D3혼합제제(비타민D3, 중쇄중성지방, 비타민E)"], ["캡슐기제", "젤라틴(돈피), 폴리글리시톨시럽, 글리세린, 에틸바닐린 (돼지고기 함유)"]], "items": ["표시: 건강기능식품 · 돼지고기 함유 · 비타민 D 600 IU"], "note": "%는 1일 영양성분기준치에 대한 비율입니다."}),
+    S("알래스카 알티지 오메가 에센스 1000 · 영양정보 (1캡슐 1,252mg 기준)", {"items": ["열량 10kcal, 탄수화물 0g, 단백질 0g", "지방 1g (2%), 나트륨 0mg", "EPA와 DHA의 합 1,000mg", "비타민D 15μg (150%)"]}),
+    S("알래스카 알티지 오메가 에센스 1000 · 기능성 표시", {"items": ["[EPA 및 DHA] 혈중 중성지질 개선, 혈행개선, 기억력 개선, 건조한 눈을 개선하여 눈 건강에 도움을 줄 수 있음", "[비타민D] 칼슘과 인이 흡수되고 이용되는데 필요, 뼈의 형성과 유지에 필요, 골다공증발생 위험 감소에 도움을 줌"]}),
+    S("알래스카 알티지 오메가 에센스 1000 · 섭취 시 주의사항", {"items": ["의약품(항응고제, 항혈소판제, 혈압강하제 등) 복용 시 전문가와 상담하세요.", "개인에 따라 피부 관련 이상반응이 발생할 수 있습니다.", "이상사례 발생 시 섭취를 중단하고 전문가와 상담하세요.", "고칼슘혈증이 있거나 의약품 복용 시 전문가와 상담하세요."]}),
+    S("혈당케어 바나바잎 추출물 · GNM", {"rows": [["항목", "내용"], ["식품유형", "건강기능식품"], ["내용량", "150mg x 60캡슐 (9g)"], ["섭취량·방법", "1일 1회, 1회 1캡슐을 물과 함께 섭취"], ["원료", "건조효모(크롬 함유/에스토니아산), 아셀렌산나트륨혼합제제, 바나바잎추출물분말(인도산), 비타민B1염산염, 비타민B2, 대두유(외국산: 아르헨티나, 미국, 브라질 등), d-토코페롤(혼합형), 규소수지, 밀납, 대두레시틴, 여주추출분말, 호로파종자추출물분말, 당귀추출분말, 마늘추출분말, 가시오갈피추출물분말, 난소화성말토덱스트린"], ["캡슐기제", "젤라틴(우피), 정제수, 글리세린, 락토소, 안나토색소 (대두, 쇠고기 함유)"]], "items": ["표시: 건강기능식품 · 대두 함유 · 쇠고기 함유"]}),
+    S("혈당케어 바나바잎 추출물 · 주원료 (1일 1캡슐 기준)", {"items": ["바나바잎 추출물 6.5mg (코로솔산으로서 1.3mg)", "셀렌 55μg (1일 영양성분 기준치 100%)", "크롬 30μg (100%)", "비타민B1 1.2mg (100%)", "비타민B2 1.4mg (100%)"]}),
+    S("혈당케어 바나바잎 추출물 · 기능성 표시", {"items": ["식후 혈당상승 억제에 도움을 줄 수 있음", "셀렌: 유해산소로부터 세포를 보호하는데 필요", "크롬: 체내 탄수화물, 지방, 단백질 대사에 관여", "비타민B1: 탄수화물과 에너지 대사에 필요", "비타민B2: 체내 에너지 생성에 필요"]}),
+    S("혈당케어 바나바잎 추출물 · 섭취 시 주의사항", {"items": ["소비기한을 확인하시고, 섭취량 및 섭취방법을 준수하세요.", "특이체질, 알레르기 체질의 경우 간혹 과민반응이 나타날 수 있으므로 원료를 확인한 후 섭취하세요.", "질병 치료 중인 분은 섭취에 주의하세요.", "당뇨병이 있는 경우 섭취 전 전문가와 상담하세요.", "이상사례 발생 시 섭취를 중단하고 전문가와 상담하세요.", "어린이, 임산부 및 수유부는 섭취를 피하세요."]}),
+    S("고흡수 마그네슘 라이시네이트 글리시네이트 · Doctor's Best", {"rows": [["항목", "내용"], ["분류", "보충제 (Dietary Supplement)"], ["내용량", "식물성 캡슐 120정"], ["1회 제공량", "캡슐 2정 (용기당 60회)"], ["성분 / 함량", "마그네슘 105mg (마그네슘 라이시네이트 글리시네이트 킬레이트 1,050mg에서, Albion®) · 1일 기준치 25%"], ["기타 원료", "히프로멜로스(식물성 캡슐), 스테아린산칼슘, 미결정셀룰로스, 이산화규소"]], "items": ["표시: 100% 킬레이트 · 식물성 캡슐"], "note": "제품 라벨(영문)을 옮긴 내용입니다. 앞면에는 \"Muscle Relaxation & Sleep Support\"라고 적혀 있고, 효과를 확인한 내용은 아닙니다."}),
+    S("고흡수 마그네슘 라이시네이트 글리시네이트 · 섭취 방법", {"items": ["성인은 1일 2캡슐을 섭취하거나, 영양 전문가의 안내에 따르세요.", "서늘하고 건조한 곳에 보관하세요."]}),
+    S("인사돌플러스정 · 동국제약", {"rows": [["항목", "내용"], ["구분", "일반의약품"], ["유효성분", "1정 중 옥수수불검화정량추출물(생규) 35.0mg(총 스테롤로서 7mg), 후박75%에탄올연조엑스(5→1)(별규) 70.0mg"], ["첨가제", "타르색소: 황색4호, 황색5호, 청색"], ["기타첨가제", "미결정셀룰로오스, 스테아르산마그네슘, 아크릴이즈MP한색 93O18508, 오파그로스2 클리어97W19196, 오파드라이AMB주황색80W630015, 오파드라이흰색OY-C-7000A, 콜로이드성이산화규소, 크로스포비돈, 포비돈"], ["성상", "주황색의 원형 필름코팅정"], ["포장단위", "100정(PTP), 270정(병)"], ["저장방법", "밀폐용기, 실온보관(1~30°C)"]], "items": ["표시: 일반의약품 · 먹는 잇몸약"]}),
+    S("인사돌플러스정 · 효능·효과", {"items": ["치주치료 후 치은염(잇몸염), 경·중등도 치주염의 보조치료"]}),
+    S("인사돌플러스정 · 용량·용법", {"items": ["초기량: 1회 2정, 1일 3회 식전에 경구(복용) 투여하세요.", "유지량: 1회 1정, 1일 3회 식전에 경구(복용) 투여하세요."]}),
+    S("나인나인정", {"rows": [["항목", "내용"], ["성상", "흐린 빨간 갈색의 타원형 필름코팅정"], ["저장방법", "기밀용기, 실온(1~30°C) 보관"]], "items": ["표시: 28성분 종합비타민 · 하루 한알 · 100정"], "note": "비타민 및 영양제류, 소화기계질환, 혈액 및 조혈기관 질환 분류입니다. 요오드화칼륨, 황산칼륨, 오로트산수화물은 사진에 분류가 보이지 않아 넣지 않았습니다."}),
+    S("나인나인정 · 성분 / 함량", {"items": ["무수인산수소칼슘 421.54mg", "시아노코발라민1000배산 6mg", "염화크롬수화물 0.102mg", "요오드화칼륨 0.098mg (칼륨으로서 23μg, 요오드로서 75μg)", "몰리브덴산나트륨 0.051mg", "폴산 0.4mg", "레티놀아세테이트 1.8mg", "피토나디온5% 1.95mg", "리보플라빈 2.4mg", "베타카로틴20%과립 3.6mg", "티아민질산염 2.775mg", "피리독신염산염 4.02mg", "비오틴 0.06mg", "콜레칼시페롤과립 7.5mg", "황산제이구리수화물 1.76mg", "황산망간 7.69mg", "판토텐산칼슘 9.813mg", "산화아연 9.33mg", "니코틴산아미드 27mg", "토코페롤아세테이트2배산 60mg", "셀레늄가루0.1% 29.5mg", "푸마르산철 54.76mg (철로서 18mg)", "아스코르브산과립97% 61.85mg (아스코르빈산으로서 60mg)", "산화마그네슘 82.92mg", "황산칼륨 89.15mg", "우르소데옥시콜산 10mg", "콜린타르타르산염 10mg", "오로트산수화물 10mg"]}),
+    S("나인나인정 · KPIC 약효분류 (성분별)", {"items": ["무수인산수소칼슘 — 칼슘(Ca) (대량무기질)", "아스코르브산과립97% — 비타민C 제제 (수용성 비타민)", "비오틴 — 비타민B7 (수용성 비타민)", "판토텐산칼슘 — 비타민B5 (수용성 비타민)", "콜레칼시페롤과립 — 비타민D3 제제 (지용성 비타민)", "콜린타르타르산염 — 기타 비타민B (수용성 비타민)", "염화크롬수화물 — 크롬(Cr) (미량무기질)", "황산제이구리수화물 — 구리(Cu) (미량무기질)", "시아노코발라민1000배산 — 비타민B12 보충 (조혈 비타민제)", "푸마르산철 — 제1철(Ferrous) (철분제제, 빈혈 치료제)", "폴산 — 엽산 보충 (조혈 비타민제)", "산화마그네슘 — 마그네슘(Mg) (대량무기질)", "황산망간 — 망간(Mn) (미량무기질)", "니코틴산아미드 — 비타민B3 (수용성 비타민)", "피토나디온5% — 지혈 및 비타민K 공급 (지용성 비타민)", "피리독신염산염 — 비타민B6 (수용성 비타민)", "레티놀아세테이트 — 비타민A 제제 (지용성 비타민)", "리보플라빈 — 비타민B2 (수용성 비타민)", "셀레늄가루0.1% — 셀레늄(Se) (미량무기질)", "몰리브덴산나트륨 — 몰리브덴(Mo) (미량무기질)", "티아민질산염 — 비타민B1 (수용성 비타민)", "토코페롤아세테이트2배산 — 비타민E 제제 (지용성 비타민)", "우르소데옥시콜산 — 담석용해제 (간장·담낭·췌장질환 치료)", "산화아연 — 아연(Zn) (미량무기질)", "베타카로틴20%과립 — 비타민A 제제 (지용성 비타민)"]}),
+    S("더 알아보기", {"links": [["제품정보 더 보기 (KPIC)", "https://health.kr/searchDrug", "새 창에서 열려요"]]})
+  ]},
+  { label: "· 복약정보 (내 처방약)", page: '', toc: true, src: '앱 기능 · 내 약 목록(약 복용 체크)', lead: "약 복용 체크 앱에 적어 둔 처방약 6가지의 복용 안내예요.", sections: [
+    S("아나탄정16mg · Anatan Tab. 16mg", {"rows": [["항목", "내용"], ["성분 / 함량", "칸데사르탄실렉세틸 (Candesartan Cilexetil) 16mg"], ["성상", "흰색의 원형 정제"], ["저장방법", "기밀용기, 실온보관(1-30°C)"]], "items": ["표시: 임부·수유부 X · 생활요법을 같이 하세요 · 천천히 일어나세요 · 먹는 약"]}),
+    S("아나탄정16mg · 이 약은 무슨 약입니까?", {"items": ["혈관확장작용으로 혈압을 낮추고, 심장부담을 감소시켜 심부전 증상을 완화시켜주는 약입니다."]}),
+    S("아나탄정16mg · 이 약은 어떻게 복용합니까?", {"items": ["증상이 개선되더라도 전문가와 상의없이 투약을 중단하지 마세요.", "장시간 눕거나 앉은 자세에서 일어나는 경우 천천히 일어나세요.", "눈꺼풀, 입술, 입 안에 부종이 나타나거나 호흡곤란을 느끼면 전문가와 상의하세요.", "임산부, 수유부는 투여하지 마세요."]}),
+    S("리피딜슈프라정 · Lipidil supra Tab.", {"rows": [["항목", "내용"], ["성분 / 함량", "페노피브레이트 (Fenofibrate) 160mg"], ["성상", "흰색, 장방형의 제어 방출성 필름코팅정. 한면에는 \"160\", 다른 한면에는 Fournier 로고가 새겨져 있다"], ["저장방법", "기밀용기, 실온(1-30°C)보관"]], "items": ["표시: 근육통이 생기면 알리세요 · 생활요법을 같이 하세요 · 먹는 약 · 흡연·알코올 X · 식후 즉시 복용하세요"]}),
+    S("리피딜슈프라정 · 이 약은 무슨 약입니까?", {"items": ["지단백 지질분해효소의 작용을 활발하게 하여 중성지방과 콜레스테롤을 감소시키는 약입니다."]}),
+    S("리피딜슈프라정 · 이 약은 어떻게 복용합니까?", {"items": ["흡수율을 높이기 위하여 식사 직후에 투여하세요.", "황달 등 간기능 이상징후가 나타날 경우에는 전문가와 상의하세요.", "투여 후 때때로 근육통이 나타날 수 있어요. 증상이 심할 경우 전문가와 상의하세요.", "식이요법, 운동요법, 금연, 금주 등 철저한 자기 관리가 중요해요.", "통풍 환자의 경우 전문가에게 미리 알리세요."]}),
+    S("리포메트정10mg · Lipomet Tab. 10mg", {"rows": [["항목", "내용"], ["성분 / 함량", "아토르바스타틴칼슘삼수화물 (Atorvastatin Calcium Trihydrate) 10.845mg (아토르바스타틴으로서 10mg)"], ["첨가제", "미결정셀룰로오스, 스테아르산마그네슘, 오파드라이흰색(85F18422), 유당수화물, 전분글리콜산나트륨, 침강탄산칼슘, 크로스카멜로오스나트륨, 폴리소르베이트 80, 히드록시프로필셀룰로오스"], ["성상", "흰색의 원형 필름코팅정제"], ["제형 / 투여경로", "정제 / 경구(내용고형)"], ["제조 / 수입사", "고려제약"], ["식별표시", "KDC / 10"]], "items": ["표시: 전문의약품 · 단일제 · 임신·임신 계획 시 먹지 마세요 · 근육통이 생기면 알리세요 · 생활요법을 같이 하세요 · 먹는 약 · 흡연·알코올 X"]}),
+    S("리포메트정10mg · 이 약은 무슨 약입니까?", {"items": ["콜레스테롤의 합성을 억제하여 혈중 콜레스테롤 농도를 감소시키는 약입니다."]}),
+    S("리포메트정10mg · 이 약은 어떻게 복용합니까?", {"items": ["투여 후 때때로 근육통이 나타날 수 있어요. 증상이 심할 경우 전문가와 상의하세요.", "식이요법, 운동요법, 금연, 금주 등 철저한 자기 관리가 중요해요.", "임신부 및 임신 가능성이 있는 여성은 투여하지 마세요.", "황달 등 간기능 이상징후가 나타날 경우에는 전문가와 상의하세요.", "증상이 개선되더라도 전문가와 상의없이 투약을 중단하지 마세요."]}),
+    S("그로모정5mg", {"rows": [["항목", "내용"], ["성분 / 함량", "피나스테리드 (Finasteride) 5mg"], ["성상", "청색의 원형 필름코팅정"], ["저장방법", "차광기밀용기, 실온보관(1-30°C)"]], "items": ["표시: 임신부는 만지지 마세요 · 여성은 만지지 마세요 · 헌혈하지 마세요 · 먹는 약 · 1일 1회"]}),
+    S("그로모정5mg · 이 약은 무슨 약입니까?", {"items": ["전립선의 성장을 억제하여 전립선비대로 인한 배뇨장애를 개선시키는 약입니다."]}),
+    S("그로모정5mg · 이 약은 어떻게 복용합니까?", {"items": ["임부 및 가임기 여성은 이 약의 부서지거나 깨진 조각을 만지지 않도록 주의하세요.", "소아 및 여성에게 투여하지 마세요.", "1일 1회 투여하세요.", "남성에서 성기능 이상증상이 나타날 경우에는 전문가와 상의하세요.", "이 약의 투여기간 및 투여 중지 후 최소 1개월까지는 헌혈하지 마세요."]}),
+    S("현대미녹시딜정2.5mg", {"rows": [["항목", "내용"], ["성분 / 함량", "미녹시딜 (Minoxidil) 2.5mg"], ["성상", "백색의 원형 정제"], ["저장방법", "기밀용기, 실온(1~30°C)보관"]], "items": ["표시: 생활요법을 같이 하세요 · 위장장애가 나타날 수 있어요 · 먹는 약"]}),
+    S("현대미녹시딜정2.5mg · 이 약은 무슨 약입니까?", {"items": ["혈관을 확장하여 말초혈관저항을 감소시킴으로써 혈압 상승을 억제하는 약입니다."]}),
+    S("현대미녹시딜정2.5mg · 이 약은 어떻게 복용합니까?", {"items": ["체모증가로 인해 다모증이 나타날 수 있어요.", "맥박 속도가 현저히 달라지거나 불규칙해지면 전문가와 상의하세요.", "소염진통제와 병용하기 전에는 반드시 전문가와 상의하세요.", "위장장애가 나타날 수 있어요. 증상이 심하면 전문가와 상의하세요."]}),
+    S("다이크로짇정", {"rows": [["항목", "내용"], ["성분 / 함량", "히드로클로로티아지드 (Hydrochlorothiazide) 25mg"], ["성상", "주황색의 원형 정제"], ["저장방법", "실온(1 ~ 30°C), 건조, 밀폐용기"]], "items": ["표시: 자외선을 피하세요 · 천천히 일어나세요 · 위장장애가 나타날 수 있어요 · 먹는 약"]}),
+    S("다이크로짇정 · 이 약은 무슨 약입니까?", {"items": ["신장에서 나트륨 및 수분의 재흡수를 억제하여 혈압을 감소시키고 부종을 치료하는 약입니다."]}),
+    S("다이크로짇정 · 이 약은 어떻게 복용합니까?", {"items": ["투여초기 소변량 및 소변 횟수가 일시적으로 증가할 수 있어요.", "가능한 오전 중에 투여하는 것이 좋으며, 늦은 저녁에 투여하는 것은 피하세요.", "위장장애가 나타날 수 있어요. 증상이 심하면 전문가와 상의하세요.", "장시간 눕거나 앉은 자세에서 일어나는 경우 천천히 일어나세요.", "설파제에 대한 과민반응이 있는 경우 의사, 약사에게 미리 알려주세요.", "칼슘보충제와 병용하기 전에는 반드시 전문가와 상의하세요.", "강한 햇볕이나 자외선에 노출되지 않도록 주의하세요."]}),
+    S("더 알아보기", {"links": [["복약정보 더 보기 (KPIC)", "https://health.kr/drug-info/medication", "새 창에서 열려요"]], "warn": "약을 먹는 방법과 양은 의사·약사의 안내를 따르세요. 증상이 좋아져도 마음대로 끊지 마세요."})
+  ]},
+  { label: '단 거 안 먹는데 왜 혈당이 높을까?', page: '', src: '추가 자료 · Gemini Notebook', lead: '단 음식을 즐기지 않고 살찌지 않아도 혈당은 300까지 오를 수 있어요. 한국인이 당뇨에 잘 걸리는 이유와, 식사로 혈당을 다스리는 방법을 정리했어요.', sections: [
+    S('1. 흔한 오해와 한국의 상황', { items: ['진료실 환자 10명 중 8명이 "단것도 안 먹는데 왜 혈당이 높냐"고 억울해한대요.', '"당뇨병은 단것을 많이 먹거나 뚱뚱한 사람만 걸린다"는 생각은 한국인의 몸 특성을 모르는 오해예요.', '당뇨병 유병률(인구 중 환자 비율)은 1971년 1.5%에서 30~40년 사이 10배 가까이 늘었어요.', '한국은 OECD 국가 중 당뇨병 입원율 2위예요 (1위 미국).', '당뇨병은 갑자기 생기지 않아요. 정상 → 전당뇨(회색 지대) → 당뇨병으로 단계적으로 진행돼요.'], rows: [['구분 (자료 기준)', '규모'], ['당뇨병 환자', '약 500만~600만 명'], ['당뇨 전 단계 (전당뇨)', '약 1,500만 명'], ['혈당 이상 전체', '약 2,000만 명 (국민 5,000만 명 중)']], note: '전당뇨 = 아직 당뇨병은 아니지만 혈당이 정상보다 높은 상태. 숨기거나 억울해하기보다 내 몸 상태를 정확히 알고 관리하는 "당당한 당뇨병"의 자세가 필요해요.' }),
+    S('2. 한국인이라서 불리한 이유: 작은 췌장과 베타세포', { items: ['베타세포 = 췌장(이자) 안에서 혈당을 낮추는 인슐린을 만드는 세포예요.', '연구에 따르면 한국인은 서양인보다 췌장이 작고 베타세포 양도 적어요. 당뇨병 환자는 정상인보다 베타세포가 30~50% 부족해요.', '즉 태어날 때부터 인슐린을 만드는 힘이 서양인보다 약해요.', '조상들은 적게 먹고 채식 위주로, 몸을 많이 쓰며 살았어요. 그런데 최근 수십 년 사이 식사가 서구화되면서, 인슐린 만드는 능력은 그대로인데 탄수화물·영양이 넘쳐 췌장에 과부하가 걸렸어요.'], note: '체중이 정상이어도 안심하면 안 돼요. 한국형 당뇨는 마른 사람에게도 생겨요. 내 췌장이 작다는 걸 인정하는 것이 관리의 시작이에요.' }),
+    S('3. 건강식도 방심 금물: 식후 혈당 스파이크', { items: ['혈당 스파이크 = 식사 직후 혈당이 배구 스파이크처럼 뾰족하게 치솟는 현상이에요.', '당뇨 초기나 젊은 사람은 아침 공복혈당은 정상인데 식후에만 치솟는 경우가 많아요.', '스파이크가 잦으면 산화 스트레스(몸속 세포가 녹스는 것 같은 손상)가 커져 당뇨 진행과 심혈관 합병증 위험이 높아져요.', '사례 A: 방울토마토에 떡 몇 조각을 곁들인 적은 식사에도 식후 혈당이 280~300까지 올랐어요. 떡은 밥을 꾹꾹 눌러 뭉친 것이라 인절미 2~3조각이 밥 한 공기와 비슷해요.', '사례 B: 담백한 샤부샤부 식단은 최고 169였는데, 양념이 강한 한식 식단은 227까지 올랐어요. 양념 속 설탕 때문이에요.'] }),
+    S('현미밥 vs 백미밥', { rows: [['구분', '100g당 탄수화물'], ['백미', '79~80g'], ['현미', '77g']], items: ['탄수화물 양은 2~3g 차이로 거의 같아요.', '현미가 좋은 이유는 섬유질 덕분에 소화가 느려져 혈당이 약 20% 천천히 오르기 때문이에요.', '"현미니까 괜찮다"며 많이 먹으면 백미와 똑같이 스파이크가 생겨요.'], note: '현미든 떡이든 결국 몸에 들어오는 탄수화물 총량이 핵심이에요. 오르는 속도와 함께 먹는 양을 꼭 보세요.' }),
+    S('4-1. 식사 순서: 채 → 단 → 탄', { items: ['① 채소 먼저: 식이섬유가 장벽에 젤 같은 막을 만들어 당이 흡수되는 속도를 늦춰요.', '② 단백질 다음: 기름기 적은 단백질로 배를 채우면 포만감이 커지고 간식 생각이 줄어요.', '③ 탄수화물 마지막: 배가 어느 정도 찬 뒤 밥·빵·면을 적은 양만 먹어요.'] }),
+    S('4-2. 손으로 재는 한 끼 분량', { rows: [['음식', '한 끼 양'], ['탄수화물 (밥·빵·면)', '내 주먹 크기만큼'], ['단백질', '내 손바닥 크기, 손가락 두께만큼'], ['기름·지방', '엄지손톱 크기만큼 (최소한으로 조리)'], ['채소', '위 기준과 별도로 넉넉하게']] }),
+    S('4-3. 15분 식사 법칙', { items: ['먹은 음식이 뇌에 "배부르다" 신호로 전달되기까지 최소 15분이 걸려요.', '한국인 평균 식사 시간은 약 10분이라, 배부름을 느끼기 전에 과식하기 쉬워요.', '15분 이상 천천히 씹어 드세요. 식사 시간을 5분 늘리는 것이 췌장을 쉬게 하는 가장 쉬운 방법이에요.'] }),
+    S('5. 결론: 꾸준한 습관이 명의', { items: ['특히 조심할 것은 내장지방이에요. 간·췌장·심장·근육에 쌓여 인슐린 저항성(인슐린이 잘 안 듣는 상태)을 악화시켜요.', '채-단-탄 식사 순서와 소식으로 내장지방을 줄이고, 단백질과 운동으로 근육을 늘리세요.', '잠깐 수치가 좋아졌다고 예전 습관으로 돌아가면 혈당은 다시 나빠져요. 평생 가져갈 생활 태도로 생각하세요.', '주치의를 평생 동반자로 곁에 두고, 꾸준한 습관으로 스스로 명의가 되세요.'], warn: '오늘 한 끼, 채소부터 먹고 숟가락을 놓는 시간을 5분만 늘려 보세요.' })
+  ]},
+  { label: '공복혈당이 정상이어도 안심 금물', page: '', src: '추가 자료 · Gemini Notebook', lead: '약을 먹고 있거나 공복혈당이 정상이어도 안전한 것은 아니에요. 약의 한계, 숨은 당뇨, 당화혈색소, 장 건강까지 5가지 신호를 정리했어요.', sections: [
+    S('1. 약만 믿으면 안 되는 이유: 약의 한계', { items: ['당뇨약·인슐린이 낮출 수 있는 혈당은 약 70~80 mg/dL 정도예요.', '식단을 지켜 식후 혈당이 200쯤이면, 약으로 목표인 140 이하까지 내릴 수 있어요.', '하지만 흰쌀밥·떡·빵·사탕을 많이 먹어 200~300까지 오르면, 약으로 70~80을 내려도 여전히 200이 넘는 위험 수치예요.'], rows: [['식후 혈당', '약으로 70~80 내리면', '결과'], ['약 200 (식단 관리함)', '약 120~130', '목표 140 이하 달성'], ['200~300 (식단 방치)', '약 120~230', '여전히 200 넘을 수 있음']], warn: '약을 먹어도 식단 관리를 안 하면 혈당이 안 떨어져 합병증이 생겨요.' }),
+    S('2. 몸 전체가 지뢰밭: 합병증의 실태', { items: ['포도당이 세포로 못 들어가고 피 속을 떠다니면 피가 끈적해지고 혈액순환이 나빠져요. 그 결과 온몸의 혈관과 신경이 상해요.', '국내 당뇨 환자 중 혈당 관리에 성공하는 비율은 10명 중 1명뿐이래요.'], rows: [['항목 (자료 기준)', '내용'], ['당뇨발 절단', '전 세계 30초마다 1건'], ['사망', '전 세계 5초마다 1명'], ['지방간 동반', '당뇨 환자의 61.7%'], ['심각한 합병증', '6년 관찰 시 65.3%에서 발생'], ['투석 비용', '만성 신부전 투석 시 연간 약 2,500만 원'], ['진료비', '최근 5년 사이 60% 증가']] }),
+    S('3. 숨은 당뇨: 공복혈당은 정상인데 나른하다면', { items: ['숨은 당뇨 = 공복혈당은 정상이지만 식후 혈당이 확 올랐다가 잘 안 내려오거나, 공복혈당이 기준보다 조금 높은 상태(전당뇨)예요.', '30세 이상 10명 중 4명, 65세 이상은 2명 중 1명이 해당한대요.', '오래 방치하면 심혈관 질환, 뇌졸중, 신부전 위험과 사망률이 크게 올라가요.'], rows: [['단계', '신호'], ['숨은 당뇨 (식후)', '참기 힘든 졸음, 집중력·판단력 저하, 금방 오는 허기·갈증, 어지럼'], ['당뇨 (3다 증상)', '다뇨(소변 많음), 다음(갈증·물 많이 마심), 다식(피로·허기로 자꾸 먹음)']], warn: '식후 나른함이 계속되면 미루지 말고 정확한 혈당 검사를 받아 보세요.' }),
+    S('4. 진짜 성적표: 당화혈색소', { items: ['공복혈당(8~12시간 굶고 잼)은 그 순간만 보여주는 "쪽지시험"이에요.', '당화혈색소는 최근 2~3개월 평균 혈당을 보여주는 "종합 성적표"예요. 적혈구 속 헤모글로빈에 당이 얼마나 붙었는지를 %로 나타내요.'], rows: [['구분', '당화혈색소'], ['정상', '5.7% 미만'], ['당뇨 전단계', '5.7~6.4%'], ['당뇨 진단', '6.5% 이상']], note: '당뇨 환자는 1년에 최소 4번(2~3개월마다) 검사해요. 가족력이 있거나 전단계라면 1년에 1~2번은 꼭 확인하세요. 내 수치는 「검사 수치와 목표」의 당화혈색소 칸에 적으면 홈에 나와요.' }),
+    S('5. 의외의 열쇠: 장 건강', { items: ['장내 미생물은 혈당 안정, 인슐린 감수성(인슐린이 잘 듣는 정도), 염증 조절에 영향을 줘요.', '가공식품·정제 탄수화물을 즐기면 유익균은 줄고 유해균이 늘어요.', '연구에 따르면 당뇨 환자는 정상인보다 유해균이 많고 유익균이 적어요. 장 환경이 나빠지면 혈당 조절 기능이 떨어져요.'], note: '자료는 식단·운동과 함께 기능성 유산균 복용을 권해요. 유산균 등 건강기능식품은 먹는 약과 함께 복용해도 되는지 주치의와 먼저 상의하세요.' }),
+    S('마치며', { items: ['약은 보조 수단일 뿐이에요. 식습관 개선, 운동, 장 건강 관리를 함께 해야 합병증 걱정 없는 노후를 지킬 수 있어요.'], warn: '식후 심한 피로가 단순한 식곤증인지 확인하세요. 오늘 식탁을 점검하고 당화혈색소 수치를 확인해 보세요.' })
+  ]},
+  { label: '당화혈색소 낮추는 생활 루틴', page: '', src: '추가 자료 · Gemini Notebook', lead: '증상이 없어도 당화혈색소가 높다면 피가 시럽처럼 끈적해져 혈관이 조용히 상하고 있다는 신호예요. 5.6처럼 경계선 수치도 방심하면 안 돼요.', sections: [
+    S('1. 당화혈색소 = 3개월 식습관 성적표', { items: ['일반 혈당은 전날 먹은 음식이나 그날 스트레스에 따라 들쭉날쭉해요.', '당화혈색소는 적혈구 속 혈색소에 포도당이 붙은 비율이에요. 최근 약 3개월의 평균 혈당과 식습관을 보여줘 속일 수 없어요.'], rows: [['구분', '당화혈색소'], ['정상', '5.7% 미만'], ['당뇨 전단계', '5.7~6.4%'], ['당뇨 진단', '6.5% 이상']] }),
+    S('2. 끈적한 피가 몸에 하는 일', { items: ['흐르는 물엔 이끼가 안 끼지만 고인 물엔 끼듯, 끈적한 피는 천천히 흐르며 혈관 벽에 찌꺼기를 남겨요.', '손발 끝까지 피가 잘 안 가니 심장이 더 세게 펌프질 → 고혈압이 함께 와요. 당뇨와 고혈압이 단짝처럼 다니는 이유예요.', '가장 먼저 가는 모세혈관부터 망가뜨려요. 눈의 모세혈관이 터지는 당뇨망막병증이 대표적이에요.', '감각 신경도 둔해져 뜨거운 탕에 발을 넣어도 몰라 화상을 입고, 절단까지 이어지기도 해요.', '작은 혈관에서 시작된 고장은 결국 심장·뇌의 큰 혈관까지 번져요.'] }),
+    S('3. 의사도 5.6에 놀라 매일 달린 이유', { items: ['한 정형외과 의사가 검진에서 당화혈색소 5.6이 나왔어요. 당뇨 전단계(5.7)까지 딱 0.1 차이예요.', '당뇨 합병증으로 발가락·발을 절단하는 환자를 늘 보는 의사라, 그날부터 주 2회 하던 달리기를 매일 하기 시작했대요.', '당뇨는 심뇌혈관 질환과 여러 암 위험까지 높여요.'], warn: '"5.7 미만이니 괜찮다"가 아니라, 5.6처럼 턱밑까지 온 수치라면 지금 바로 관리를 시작하세요.' }),
+    S('4-1. 운동: 식후 20분 걷기와 종아리 근육', { items: ['근육은 피 속 포도당을 먹어 치우는 "혈당 킬러"예요. 근육이 많을수록 식후 혈당이 덜 올라요.', '식사 후 10~20분, 산책하듯 빠르게 걸으세요. 종아리 근육이 튼튼해질수록 혈당이 내려가요.', '처음부터 무리하지 마세요. 자료 속 의사도 처음엔 7분 뛰고 숨이 찼대요. 7분 → 8분 → 12분처럼 조금씩 늘리면 돼요.'], note: '"식후 20분 걷기가 앞으로의 내 20년을 살릴 수 있다." 오늘 운동 시간은 「혈당과 몸 기록」의 운동 칸에 적어 주세요.' }),
+    S('4-2. 수면: 블루라이트 줄이고 푹 자기', { items: ['밤늦게 스마트폰 화면(블루라이트)을 보면 뇌가 자극돼 잠을 설쳐요.', '잠이 부족하면 스트레스 호르몬이 나와 인슐린 저항성(인슐린이 잘 안 듣는 상태)이 나빠져요.', '자기 전 화면을 멀리하고 숙면하는 것이 혈당을 내리는 치료의 일부예요.'] }),
+    S('4-3. 식습관: "밀당가튀야" 멀리하기', { rows: [['글자', '뜻'], ['밀', '밀가루 (흰 빵 등)'], ['당', '설탕·액상과당 (시판 음료수)'], ['가', '가공식품'], ['튀', '튀김'], ['야', '야식']], items: ['흰밥, 흰 밀가루 빵, 음료수처럼 입에 단 음식을 삼가세요.', '가끔 마시는 식혜 한 잔은 괜찮지만, 매일 물처럼 마시면 당화혈색소가 바로 올라가요.'] }),
+    S('4-4. 약: 두려워하지 말고 "영양제"처럼', { items: ['당화혈색소 6.5 미만(전단계)은 걷기와 식습관 교정만으로 정상으로 되돌릴 수 있는 골든타임이에요.', '6.5 이상으로 이미 당뇨 진단을 받았다면, 생활습관만 바꾸겠다며 약을 거부하다간 합병증을 맞을 수 있어요.', '약은 매일 먹는 영양제처럼 편하게 생각하고, 내분비내과 전문의 지도에 따라 생활습관과 함께 쓰세요.'], warn: '당화혈색소 10 이상이거나 혈당이 300을 넘으면 바로 병원에서 인슐린이나 약물 치료를 시작해야 해요.' }),
+    S('결론: 매일의 "혈당 저축"', { items: ['혈당은 하루아침에 무너지지도, 좋아지지도 않아요. 통장에 돈을 모으듯 매일 식후 걷기와 단 음식 줄이기를 쌓아야 10년, 20년 뒤 혈관이 건강해요.'], note: '내 최근 당화혈색소는 몇이었나요? 「검사 수치와 목표」의 당화혈색소 칸에 적어 두면 변화를 볼 수 있어요. 오늘 저녁 식후 20분 걷기부터 시작해 보세요.' })
+  ]},
+  { label: '3개월 만에 당화혈색소 4.9%가 된 사례', page: '', src: '추가 자료 · Gemini Notebook', lead: '당화혈색소 10.5%에서 3개월 만에 4.9%(최종 4.7%)로 내리고 당뇨약을 끊은 50대 직장인의 사례예요. 원인 찾기, 당뇨 달력, 식사·수면, 틈새 운동이 핵심이었어요.', sections: [
+    S('어떤 과정을 거쳤나', { rows: [['시기', '당화혈색소', '상황'], ['2021년', '7.2%', '첫 진단, 약 1알 → 6.2%까지 조절'], ['2024년 2월', '10.0%', '업무 스트레스·음주·야식·수면 부족, 약 2알로 늘어남'], ['2024년 5월', '10.5%', '가장 나빴던 수치'], ['관리 2개월 차', '5.6%', '약 1알 중단'], ['관리 3개월 차', '4.9%', '약 2알 모두 중단'], ['최종', '4.7%', '공복 혈당 100 안팎 유지']], note: '함께 좋아진 것: 고지혈증·지방간 개선, 종아리 쥐·부종·손발 저림 사라짐, 체력 회복.' }),
+    S('1. 췌장만 탓하지 말고 진짜 원인 찾기', { items: ['췌장 CT에서는 이상이 없었고, C-펩타이드 검사(내 몸이 인슐린을 얼마나 만드는지 보는 피 검사)에서 인슐린을 만드는 힘이 아직 살아 있었어요.', '여러 검사를 종합해 보니 원인은 간 기능 이상이었어요. 스트레스·음주·수면 부족이 간에서 당을 너무 많이 만들게 했어요.', '"이제 마음을 내려놓으라"는 말을 듣고 스트레스를 줄인 것이 치료의 시작이었대요.'] }),
+    S('2. 당뇨 달력: 매일 기록하고 원인 찾기', { rows: [['기록 항목', '왜 적나'], ['공복·식후 혈당', '수치가 얼마나 오르내리는지 확인'], ['식단 메뉴', '먹은 음식 종류와 양'], ['운동 종류와 양', '하루 활동량'], ['수면 시간과 질', '늦게 잔 날 혈당이 튀는지 확인'], ['간식 여부', '무심코 먹은 간식과 시간']], note: '혈당이 튄 날 달력을 거꾸로 살펴보면 늦은 잠이나 특정 음식 같은 원인이 보여요. 이 앱의 「혈당과 몸 기록」(혈당·운동)와 「식사 기록」을 당뇨 달력처럼 쓰면 돼요.' }),
+    S('3. 식사와 수면 규칙', { items: ['아침: 사과·당근·양배추를 함께 간 스무디', '점심·저녁 "거꾸로 식사법": ① 채소 샐러드(오이·토마토·양파 + 발사믹 식초) → ② 단백질(닭·소고기·생선) → ③ 밥·면은 마지막', '7시간 이상 자기, 밤 10시 전 잠자리 목표', '저녁은 7시 전에 끝내 자기 전 3~4시간은 공복 유지'], note: '채소와 단백질을 먼저 먹으면 소화가 느려져 식후 혈당이 덜 올라요. 밤에 공복을 지키면 간이 밤새 당을 덜 만들어요.' }),
+    S('4. 일상 속 틈새 운동', { items: ['아침 출근길 45분 걷기, 저녁 식후 1시간 걷기를 매일 했어요.', '사무실에서 앉아서 허벅지 운동, 발뒤꿈치 들기를 하루 200회 이상 했어요.', '허벅지·종아리 근육은 포도당을 가장 많이 쓰는 근육이에요. 움직이면 인슐린 도움 없이도 근육이 혈당을 직접 가져가 써요.'], warn: '자료 속 사례는 맨발 신발을 신고 걸었지만, 수첩 「발 관리요법」은 상처 예방을 위해 맨발로 다니지 말고 잘 맞는 편한 신발을 신으라고 해요. 발 감각이 둔하다면 특히 조심하세요.' }),
+    S('알아둘 점', { items: ['한 사람의 사례라 누구나 같은 결과가 나오는 것은 아니에요.', '약을 줄이거나 끊는 것은 반드시 주치의와 상의해서 결정하세요. 혼자 끊으면 혈당이 다시 크게 오를 수 있어요.'], note: '오늘부터 해 볼 것: 매일 기록하기(당뇨 달력)와 채소 → 단백질 → 밥 순서로 먹기.' })
+  ]},
+  { label: '혈당 관리 영양제 티어리스트', page: '', src: '추가 자료 · Gemini Notebook (인포그래픽)', lead: '혈당 조절과 당화혈색소 개선에 도움된다고 알려진 영양제를 자료가 S~C 등급으로 나눈 표예요. 영양제는 식습관과 운동을 돕는 보조 수단이에요.', sections: [
+    S('등급표 (자료의 평가)', { rows: [['등급', '영양제', '자료에 적힌 효과', '먹는 팁 (자료)'], ['S', '베르베린', '에너지 스위치 활성화, 식후 혈당·당화혈색소 감소 (근거가 가장 많다고 평가)', '파이토솜 형태 권장'], ['A', '바나바잎 · 알파리포산 · 실론 시나몬', '식후 혈당 스파이크 억제, 인슐린 민감도(인슐린이 잘 듣는 정도) 개선', '시나몬은 꼭 "실론 계피"로'], ['B', '마그네슘 · 크롬 · 비타민 D', '위 영양제 효과를 돕는 기본 토대, 몸속 대사를 돕는 윤활유', '부족하지 않게 함께 챙기기'], ['C', '일반 항산화제 등', '올바른 식습관·운동을 돕는 보조 수단', '식사·운동이 먼저']] }),
+    S('용어 풀이', { items: ['파이토솜 = 몸에 더 잘 흡수되도록 만든 제형(형태)이에요.', '실론 시나몬 = 스리랑카산 "진짜 계피"예요. 흔한 계피(카시아)와 종류가 달라요.', '인슐린 민감도 = 인슐린이 몸에서 얼마나 잘 듣는지를 말해요. 높을수록 좋아요.'] }),
+    S('먹기 전 꼭 확인하세요', { items: ['영양제는 약이 아니라 보조 수단이에요. 식단(채소→단백질→밥)과 식후 걷기가 먼저예요.', '당뇨약·인슐린과 함께 먹으면 혈당이 너무 떨어질 수 있어요(저혈당). 처음 먹을 때는 혈당을 더 자주 재 보세요.', '간·콩팥 질환이 있거나 다른 약을 먹고 있다면 영향을 줄 수 있어요.', '여러 가지를 한꺼번에 시작하지 말고, 하나씩 시작해야 어떤 게 맞는지 알 수 있어요.'], warn: '영양제를 시작하거나 바꾸기 전에 주치의나 약사와 먼저 상의하세요. 영양제를 먹는다고 당뇨약을 임의로 줄이거나 끊으면 안 돼요.' })
+  ]},
+  { label: '맞춤형 베르베린 섭취 가이드', page: '', src: '추가 자료 · Gemini Notebook (인포그래픽)', lead: '베르베린을 "언제" 먹느냐에 따라 노리는 효과가 달라진다는 자료예요. 목적별로 먹는 시점을 4가지로 정리했어요.', sections: [
+    S('목적별 섭취 시점 (자료 기준)', { rows: [['목적', '먹는 시점', '이유 (자료)'], ['공복 혈당 개선', '저녁 식사 10~30분 전 (파이토솜)', '밤사이 간이 포도당을 만드는 것을 억제해요.'], ['식후 혈당 방지', '탄수화물 식사 직전 (일반 제형) 또는 10분 전 (파이토솜)', '당이 분해되고 흡수되는 속도를 늦춰요.'], ['장내 유해균 억제', '식사 직후 (일반 제형)', '유해균을 억제하는 성분이 장 안에 오래 머물게 해요.'], ['지방간·콜레스테롤 개선', '아침·저녁 식전, 하루 2회 (파이토솜)', '흡수율이 높은 파이토솜을 하루 2회 식전에 먹어 몸속 활성 농도를 꾸준히 유지해요.']] }),
+    S('용어 풀이', { items: ['파이토솜 = 몸에 더 잘 흡수되도록 만든 제형(형태)이에요. 일반 제형은 흔한 알약·캡슐 형태예요.', '공복 혈당 = 8~12시간 굶은 뒤 잰 혈당이에요.', '식후 혈당 = 식사 후 혈당이에요. 밥·빵 같은 탄수화물을 먹으면 크게 올라요.'] }),
+    S('먹기 전 꼭 확인하세요', { items: ['이 표는 자료의 일반 정보예요. 내 약과 몸 상태에 맞는 시점·양은 아니에요.', '당뇨약·인슐린과 함께 먹으면 혈당이 너무 떨어질 수 있어요(저혈당). 시작하면 혈당을 더 자주 재 보세요.', '일반 제형과 파이토솜은 먹는 시점이 달라요. 내 제품이 어떤 형태인지 라벨을 먼저 확인하세요.', '앞의 「혈당 관리 영양제 티어리스트」에서 베르베린은 S등급이었어요. 그래도 식단(채소→단백질→밥)과 식후 걷기가 먼저예요.'], warn: '베르베린을 시작하거나 먹는 시간을 바꾸기 전에 주치의나 약사와 먼저 상의하세요. 당뇨약을 임의로 줄이거나 끊으면 안 돼요.' })
+  ]},
+  { label: '한 달 만에 혈당을 바꾼 5가지 식습관', page: '', src: '추가 자료 · Gemini Notebook (KBS 생로병사의 비밀 혈당 개선 프로젝트)', lead: '10년 된 당뇨 전단계와 초기 당뇨를 4주 만에 좋아지게 한 비결은 굶기가 아니라 식탁 구성을 바로잡는 것이었어요. 아침 과일·건강즙과 빠른 식사가 숨은 원인이었어요.', sections: [
+    S('1. 건강즙·과일의 배신: 단순당 줄이고 하루 탄수화물 130g', { items: ['배즙·홍삼즙 같은 건강즙, 식후 과일, 음료·디저트의 당은 모두 단순당(포도당·과당)이에요. 소화 과정 없이 바로 흡수돼 혈당을 단숨에 올려요.', '교대 근무를 하며 목마를 때마다 즙을 마시고 빵·떡·라면 위주로 먹던 참가자는 당뇨병 진단을 받았어요.', '프로젝트팀은 하루 탄수화물 목표를 130g으로 정했어요. 보통 권장(하루 열량의 50~55%)보다 크게 낮춘 양이에요.', '연시·홍시처럼 아주 단 과일은 먹지 않고, 방울토마토·토마토로 바꿨어요.', '과일은 하루 1~2번, 한 번에 내 주먹 크기(1단위)를 넘지 않게 먹어요.'] }),
+    S('2. 거꾸로 식사법: 먹는 순서만 바꾸기', { items: ['순서: 채소 반찬 → 고기·생선(단백질) 반찬 → 밥·면(탄수화물)', '밥이나 국물부터 먹지 말고 채소부터 먹어요.', '채소와 단백질이 먼저 위에 자리 잡으면 탄수화물이 천천히 흡수돼, 혈당이 뾰족하게 솟지 않고 완만하게 올라가요.'] }),
+    S('3. 식사 시간 20분 법칙: 포만감 호르몬 "렙틴" 기다리기', { items: ['렙틴 = 뇌에 "이제 배부르니 그만 먹어"라고 알려주는 호르몬이에요. 식사 시작 후 최소 20분이 지나야 제대로 작동해요.', '빨리 먹으면 렙틴이 나오기 전에 식사가 끝나 허전함을 느끼고, 빵·떡·과자 같은 후식을 또 찾게 돼요.', '한 참가자는 식탁에 스톱워치를 두고, 처음 5~7분은 채소 반찬만 천천히 씹어 먹었어요. 20분쯤 되자 자연스럽게 배가 불러 밥 양이 줄었어요.'] }),
+    S('4. 식품교환표 활용 + 금주', { items: ['채소라도 단호박·도라지·연근·양배추는 탄수화물이 많은 편이라 양을 조절해요.', '식품교환표(당뇨 공부 「식품교환표 활용」)로 같은 영양소끼리 바꿔 가며 정해진 양을 먹어요.', '하루 필요한 열량은 기초대사량(가만히 있어도 쓰는 열량) + 활동대사량(움직이며 쓰는 열량)으로 사람마다 다르게 정해요. 프로젝트에서는 남성 1,900kcal, 여성 1,400kcal 등으로 맞췄어요.', '한 참가자는 수육을 저울로 2단위(80g)에 맞추고, 고기·밥은 3분의 1로 줄이고 채소는 4배로 늘렸어요.', '집안 잔치에서도 술을 사양하며 한 달 동안 완전히 금주했어요. 술과 안주는 먹는 양을 늘리고 간의 혈당 조절을 방해해요.'], rows: [['구분', '1단위끼리 바꿔 먹기 (자료 예시)'], ['곡류군', '식빵 1쪽 = 밥 1/3공기'], ['과일군', '곶감 반 개 = 방울토마토 15개'], ['어육류군', '돼지고기 수육 1단위 약 40g (2단위 약 80g)']] }),
+    S('4주 뒤 결과', { rows: [['참가자', '변화'], ['참가자 A', '공복 혈당 139 → 114 mg/dL (당뇨 수치 → 전단계 수치로 호전)'], ['참가자 B', '공복 혈당 153 mg/dL에서 크게 안정, 근력 운동을 함께 해 근육은 늘고 체지방은 줄어듦'], ['참가자 C', '체중 2.5kg 감량, 체지방률 35.9% → 32%, 당화혈색소 호전'], ['참가자 D', '높았던 인슐린 저항성(5.2)이 정상 범위로']], note: '4명 모두 인슐린 저항성(인슐린이 잘 안 듣는 정도)이 정상 범위로 돌아왔어요. 식단과 운동을 함께 한 참가자의 변화가 특히 컸고, 연속혈당측정기(CGM)로 음식·운동에 따른 혈당 변화를 눈으로 본 것이 큰 동기가 됐어요.' }),
+    S('정리: 5가지 식습관', { items: ['① 즙·과일·단 음료를 줄이고 하루 탄수화물을 130g 정도로', '② 채소 → 단백질 → 밥 순서로 먹기', '③ 처음 5~7분은 채소만, 전체 식사는 20분 이상', '④ 식품교환표로 양을 정하고, 탄수화물 많은 채소도 조심', '⑤ 한 달은 단호하게 금주'], warn: '하루 탄수화물 130g과 열량 목표는 프로젝트 참가자에게 맞춘 기준이에요. 약을 먹고 있다면 탄수화물을 갑자기 크게 줄일 때 저혈당이 올 수 있으니, 내 목표량은 주치의나 영양사와 정하세요.' })
+  ]},
+  { label: '아침 식사 시간과 당뇨 식사 원칙', page: '', src: '추가 자료 · 하이닥 뉴스 (2021.3.23)', lead: '아침을 일찍 먹는 것이 혈당에 좋을 수 있다는 연구와, 당뇨 식사의 기본 원칙을 정리했어요.', sections: [
+    S("1. 아침을 일찍 먹으면?", {"items": ["오전 8시 30분 이전에 아침을 먹는 사람은 제2형 당뇨병 위험이 낮아질 수 있다는 연구가 소개됐어요.", "일찍 먹는 사람은 늦게 먹는 사람보다 혈당과 인슐린 저항성(인슐린이 잘 안 듣는 정도)이 낮았대요."]}),
+    S("2. 어떤 연구였나", {"items": ["미국 건강·영양 조사에 참여한 약 1만 570명을 대상으로 했어요.", "하루 중 먹는 시간대의 길이(10시간 미만, 10~13시간, 13시간 이상)로 세 무리로 나눠 비교했어요.", "먹는 시간대의 길이는 큰 차이를 만들지 않았어요. 가장 차이가 컸던 것은 아침을 일찍 먹느냐였어요."], "note": "이 연구는 조사 자료를 분석한 거라, 일찍 먹으면 당뇨병이 안 생긴다고 단정할 수는 없어요."}),
+    S("3. 왜 아침이 중요할까", {"items": ["전문가들은 몸이 음식을 처리하는 힘이 아침에 가장 좋다고 설명했어요.", "혈당을 다루는 능력도 아침에 가장 좋고, 시간이 지날수록 떨어진대요."]}),
+    S("4. 당뇨 식사의 기본 원칙", {"items": ["제때, 알맞은 양을, 골고루 먹는 것이 가장 중요해요.", "5가지 식품군(곡류, 어육류, 채소, 우유, 과일)을 내 열량에 맞게 먹어요.", "떡·묵·감자·고구마를 먹었다면 그만큼 밥 양을 줄여요. (당뇨 공부 「식품교환표 활용」 참고)"], "rows": [["끼니", "곡류(밥) 양 예시"], ["아침", "약 2/3공기"], ["점심", "1공기"], ["저녁", "1공기"]], "note": "하루 1,800kcal 기준의 예시예요. 내 열량은 사람마다 달라요."}),
+    S("정리", {"items": ["이른 아침 식사와 규칙적인 식사 시간을 습관으로 만들어 보세요."], "warn": "인슐린이나 혈당약을 쓰고 있다면 식사 시간을 바꾸기 전에 주치의와 상의하세요. 시간이 달라지면 저혈당이 올 수 있어요."})
+  ]}
+];
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),view=$('view'),WD=['일','월','화','수','목','금','토'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D=s=>new Date(s+'T12:00:00'),key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>key(new Date()),add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return key(d)},diff=(a,b)=>Math.round((D(a)-D(b))/864e5);
+const fmt=s=>{const d=D(s);return `${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ---------- 운동 계획 ---------- */
+const SQ='의자 스쿼트',PU='벽 푸시업',HE='까치발 들기';
+const GOAL=['저녁 먹고 10분 걷기 시작','일주일 운동 습관 지키기','의자 스쿼트 시작','벽 푸시업 더하기','걷는 시간 늘리기','근력운동 주 2번 자리 잡기','걷기를 조금 더 힘차게','한 주 운동량 확인하기','걷기 150분에 도전','근력운동 주 3번 도전','저녁 걷기 습관 굳히기','혈당과 당화혈색소 다시 확인'];
+const STAGE=w=>w<3?'운동 습관 만들기':w<5?'근육 깨우기':w<9?'혈당 관리 힘내기':'생활 운동으로 굳히기';
+function plan(w,d){
+  let walk=0,how='식후 걷기',mv=[],sm=0,cool=3;
+  if(w<3){walk=[0,10,10,10,10,10,15][d];how=['','식후 걷기','식후 걷기','식후 걷기','제자리 걷기','식후 걷기','편안한 산책'][d];if(d==0)cool=5;if(w==2&&(d==1||d==5)){mv=[SQ];sm=2}}
+  else if(w<5){walk=[0,15,15,20,15,15,20][d];if(d==6)how='산책';if(d==0)cool=5;if(d==1){mv=[SQ];sm=5}if(d==5){mv=w==3?[SQ,HE]:[PU,HE];sm=5}}
+  else if(w<9){walk=[0,15,25,25,25,15,30][d];how=['','식후 걷기','빠르게 3분, 천천히 3분 번갈아','식후 걷기','편안한 걷기','식후 걷기','야외 산책'][d];if(d==0)cool=10;if(d==1){mv=[SQ,HE];sm=10}if(d==5){mv=[SQ,PU,HE];sm=10}}
+  else{walk=[0,20,30,w>9?20:30,30,20,30][d];how=['','식후 걷기','빠르게 걷기','식후 걷기','식후 걷기','식후 걷기','자유 산책'][d];if(d==0)cool=5;if(d==1||d==5||(d==3&&w>9)){mv=[SQ,PU,HE];sm=10}}
+  const steps=[];
+  if(walk)steps.push(['warm','준비운동',w<3?3:5,'제자리 걷기, 어깨 돌리기, 발목 풀기'],['walk',how,walk,w<5?'편하게 이야기할 수 있는 빠르기':'숨은 조금 차도 이야기할 수 있는 빠르기']);
+  if(mv.length)steps.push(['str','근력운동',sm,mv.join(', ')+(w<3?' 5번만 가볍게':w<5?' 8~10번씩 1세트':' 10번씩, 힘이 남으면 2세트')]);
+  steps.push(['cool',walk?'마무리 스트레칭':'쉬는 날 스트레칭',cool,'종아리, 허벅지, 어깨를 천천히 늘리기']);
+  return{walk,how,mv,sm,cool,steps};
+}
+const eff=w=>S.cfg?.easy?.[w]?(w>8?8:w>4?4:w>2?2:w):w; /* 쉽게 바꾼 주는 앞 단계 계획을 써요 */
+const weekOf=s=>S.cfg?.start?Math.floor(diff(s,S.cfg.start)/7)+1:1;
+const clampW=w=>Math.min(12,Math.max(1,w));
+const planOn=s=>plan(eff(clampW(weekOf(s))),D(s).getDay());
+const goalMin=w=>[0,1,2,3,4,5,6].reduce((a,d)=>a+plan(eff(w),d).walk,0),goalStr=w=>[0,1,2,3,4,5,6].filter(d=>plan(eff(w),d).sm).length;
+
+/* ---------- 저장 ---------- */
+const S={cfg:null,days:{}},LK='sugar-cody-v1';let ready=false,col=null,local=false;
+const pend={},busy={};
+const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+const day=s=>S.days[s]||{};
+function save(k,v){
+  if(k=='settings')S.cfg=v;else S.days[k]=v;
+  if(local){ls.set(LK,S);return}
+  pend[k]=v;flush(k);
+}
+async function flush(k){
+  if(busy[k])return;busy[k]=true;let tries=0;
+  while(pend[k]){const v=pend[k];
+    try{await col.doc(k).set(JSON.parse(JSON.stringify(v)));if(pend[k]===v)delete pend[k];tries=0;if(!Object.keys(pend).length){say('');ls.set(LK,null)}}
+    catch(e){if(e?.code=='unavailable'&&tries++<2){await new Promise(r=>setTimeout(r,900+Math.random()*900));continue}
+      say('저장하지 못했어요. 화면을 닫지 말고 잠시 뒤 다시 눌러 주세요.');break}
+  }busy[k]=false;
+}
+const edit=(s,f)=>{const r=JSON.parse(JSON.stringify(day(s)));r.done??={};r.g??={};r.b??={};f(r);r.date=s;save(s,r)};
+function goLocal(){local=true;const v=ls.get(LK);if(v){S.cfg=v.cfg;S.days=v.days||{}}ready=true;say('기록은 이 기기에만 저장돼요.');render()}
+/* 연결이 안 돼 이 기기에 적었던 기록을 계정으로 옮겨요. 같은 칸은 계정 쪽을 남겨요 */
+function moveUp(){
+  const L=ls.get(LK);if(!L)return;let n=0;
+  if(L.cfg){const c={...L.cfg,...S.cfg,t:{...L.cfg.t,...S.cfg?.t}};if(JSON.stringify(c)!=JSON.stringify(S.cfg)){save('settings',c);n++}}
+  for(const k in L.days||{}){const l=L.days[k],v=S.days[k]||{},m={...l,...v};if(!any(l))continue;for(const f of['g','b','done','meds'])m[f]={...l[f],...v[f]};if(JSON.stringify(m)!=JSON.stringify(v)){save(k,m);n++}}
+  if(!n)ls.set(LK,null);
+}
+async function boot(){
+  const slow=setTimeout(()=>{if(!ready)say('저장소 연결이 늦어지고 있어요. 연결되면 바로 열려요.')},10000);
+  let db=null,id=null;
+  try{if(window.claude?.use){const [a,u]=await Promise.all([claude.use('db'),claude.use('user')]);db=a;id=await u?.id()}}catch{}
+  if(!db||!id){clearTimeout(slow);return goLocal()}
+  col=db.collection('data/users/'+id);
+  col.onSnapshot(q=>{
+    const n={},old=JSON.stringify([S.cfg,S.days]);let cfg=null;
+    q.docs.forEach(d=>{if(d.id=='settings')cfg=d.data();else n[d.id]=d.data()});
+    for(const k in pend)if(k=='settings')cfg=pend[k];else n[k]=pend[k];
+    S.cfg=cfg;S.days=n;
+    const was=ready;if(!q.metadata.fromCache){if(!was)moveUp();ready=true;clearTimeout(slow);if(!was)say('')}
+    if(was!==ready||(ready&&old!==JSON.stringify([S.cfg,S.days])))render();
+  },()=>{clearTimeout(slow);ready=false;view.inert=true;say('저장소 연결이 끊겼어요. 이 페이지를 닫았다가 다시 열어 주세요.')});
+}
+
+/* ---------- 입력 칸 ---------- */
+const field=(id,label,hint,attrs)=>`<label for="${id}">${label}<input id="${id}" aria-describedby="e-${id} h-${id}" ${attrs}><span class="err" id="e-${id}" role="alert"></span>${hint?`<small id="h-${id}">${hint}</small>`:''}</label>`;
+const RB={sys:[50,260],dia:[30,160],wt:[20,300],ex:[0,1440]};
+function check(t){ /* 틀린 이유를 돌려줘요. 맞으면 빈 글자 */
+  let m='';const v=+t.value,s=t.value.trim(),x=t.dataset;
+  if(t.id=='note')m=t.value.length>500?`500자까지 돼요. 지금 ${t.value.length}자예요.`:'';
+  else if(t.type=='date')m=t.validity.badInput||(s&&!/^20[2-9]\d-/.test(s))?'2020~2099년 사이만 돼요':'';
+  else if(x.mn)m=s?'':'약 이름을 적어 주세요.';
+  else if(x.t){const [it,c]=x.t.split('.');if(s)m=c=='goal'?(/\d/.test(s)?'':'숫자를 넣어 주세요.'):it=='bp'?(/^\d{2,3}\s*\/\s*\d{2,3}$/.test(s)?'':'130/80처럼 적어 주세요.'):!/^\d+(\.\d+)?$/.test(s)?'숫자만 적어 주세요.':it=='a1c'&&!(v>=3&&v<=20)?'3~20 사이만 돼요':''}
+  else if(t.validity.badInput)m='숫자만 적어 주세요.';
+  else if(t.id=='f-carb')m=s&&!(v>=0&&v<=300)?'0~300 사이만 돼요':'';
+  else if(t.id=='cgoal')m=v>=50&&v<=400?'':'50~400 사이만 돼요';
+  else if(s!==''&&x.g)m=!(v>=20&&v<=600)?'20~600 사이만 돼요':v%1?'소수점은 빼 주세요':'';
+  else if(s!==''&&x.b){const r=RB[x.b],h=+$('b-sys')?.value;m=!(v>=r[0]&&v<=r[1])?`${r[0]}~${r[1]} 사이만 돼요`:x.b=='dia'&&h&&v>=h?'위 혈압보다 낮아야 해요':''}
+  const e=$('e-'+t.id);if(e&&e.textContent!==m)e.textContent=m;t.setAttribute('aria-invalid',!!m);return m;
+}
+
+/* ---------- 혈당 칸과 목표 ---------- */
+const GF=[['fast','아침 식전 (공복)','pre'],['mPost','아침 식후 2시간','post'],['lPre','점심 식전','pre'],['lPost','점심 식후 2시간','post'],['dPre','저녁 식전','pre'],['post','저녁 식후 2시간','post'],['bed','자기 전',''],['pre','운동 전',''],['aft','운동 후','']];
+const KIND=Object.fromEntries(GF.map(f=>[f[0],f[2]])),POST=['mPost','lPost','post'];
+const DEFMED=[{id:'m0',name:'아침 식후 약'},{id:'m1',name:'점심 식후 약'},{id:'m2',name:'저녁 식후 약'}];
+const tv=k=>S.cfg?.t?.[k]||'',MEDS=()=>S.cfg?.medItems||DEFMED;
+const setC=f=>{const c=JSON.parse(JSON.stringify(S.cfg||{}));c.t??={};f(c);save('settings',c)};
+const nums=k=>(String(tv(k+'.goal')).match(/\d+(\.\d+)?/g)||[]).map(Number);
+const gl=(k,def,lo,hi)=>{const v=nums(k).at(-1);return v>=lo&&v<=hi?v:def};
+/* 목표: "검사 수치와 목표"에 내 목표를 적으면 그 숫자로 판단해요 */
+const GO=()=>{const b=nums('bp');return{fast:gl('fbg',130,90,250),post:gl('ppg',180,120,350),a1c:gl('a1c',6.5,5,12),sys:b[0]>=90&&b[0]<=200?b[0]:140,dia:b[1]>=50&&b[1]<=120?b[1]:85}};
+const over=(f,v)=>KIND[f]=='pre'?v>GO().fast:KIND[f]=='post'?v>=GO().post:false;
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+const pav=r=>avg(POST.map(k=>+r?.g?.[k]).filter(Boolean));
+const exMin=r=>(r?.done?.walk?+r.min||0:0)+(+r?.b?.ex||0);
+
+/* ---------- 화면 ---------- */
+const ic=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IC={run:ic('<circle cx="14" cy="4" r="2"/><path d="M13 9l-2 6 4 3v4M11 15l-2 4-4 2M7 12l2-3 4-1 3 3h3"/>'),drop:ic('<path d="M12 3c-4 5-6 8-6 11a6 6 0 0 0 12 0c0-3-2-6-6-11z"/>'),food:ic('<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4M8 21h8"/>'),pill:ic('<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9 9l6 6"/>'),prev:ic('<path d="M15 5l-7 7 7 7"/>'),next:ic('<path d="M9 5l7 7-7 7"/>'),ok:ic('<path d="M5 13l4 4L19 7"/>')};
+let T=ls.get(LK+'-t');
+const TABS={home:'MY SUGAR Cody',today:'운동',log:'혈당과 몸 기록',food:'식사 기록',trend:'흐름과 지난 기록',weeks:'12주 계획',how:'운동법',test:'검사 수치와 목표',guide:'당뇨 공부'};
+const fromHash=()=>{const h=location.hash.slice(1);return TABS[h]?h:'home'};
+let tab=fromHash(),cur=today(),stale=false;
+const did=s=>{const r=day(s).done||{};return !!(r.walk||(!planOn(s).walk&&r.cool))};
+const wkDays=w=>S.cfg?.start?[...Array(7)].map((_,i)=>add(S.cfg.start,(w-1)*7+i)):[];
+const wkDone=w=>wkDays(w).filter(did).length;
+const wkStr=w=>wkDays(w).filter(s=>day(s).done?.str).length;
+const wkMin=w=>wkDays(w).reduce((a,s)=>a+(day(s).done?.walk?+day(s).min||0:0),0);
+
+/* 달성률: 한 주 5일씩 12주, 모두 60일을 100%로 세요. 한 주에 5일을 넘겨도 5일까지만 더해요 */
+function scene(){
+  const st=S.cfg?.start,w=weekOf(today()),n=[...Array(12)].reduce((a,_,i)=>a+Math.min(5,wkDone(i+1)),0),pc=Math.round(n/60*100),d=st&&w>0&&w<13?wkDone(w):0,C=2*Math.PI*52;
+  const head=!st?'12주 저녁 걷기':w<1?'곧 시작해요':w>12?'12주를 마쳤어요':`${w}주차, ${STAGE(w)}`;
+  const week=!st?'<p>시작일을 정하면 동그라미가 채워져요.</p>':w<1?`<p>${fmt(S.cfg.start)}에 시작해요.</p>`:w>12?'':`<p>${d>=5?`이번 주 ${d}일, 목표를 채웠어요`:`이번 주 ${d} / 5일`}</p><div class="wk5" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<d?'on':''}"></i>`).join('')}</div>`;
+  return `<section class="hero"><svg viewBox="0 0 128 128" role="img" aria-label="12주 달성률 ${pc}퍼센트, 60일 중 ${n}일"><circle cx="64" cy="64" r="52" fill="none" stroke="#7d4f90" stroke-width="16"/>${n?`<circle cx="64" cy="64" r="52" fill="none" stroke="#ffd98a" stroke-width="16" stroke-linecap="${n<60?'round':'butt'}" stroke-dasharray="${C*n/60} ${C}" transform="rotate(-90 64 64)"/>`:''}<text x="64" y="74" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">${pc}%</text></svg><div><h2>${head}</h2><p>60일 중 ${n}일 했어요</p>${week}</div></section>`;
+}
+const START=()=>`<section><h2>언제 시작할까요?</h2><p>저녁을 먹고 20~30분 뒤, 10분 걷기부터 시작해요. 12주 뒤에는 한 주에 150분 걷기가 목표예요.</p><button class="go" data-a="start" data-v="${today()}">오늘부터 시작</button><button class="line" data-a="start" data-v="${add(today(),(8-new Date().getDay())%7||7)}">다음 월요일부터 시작</button>${field("sdate","다른 날짜 고르기","",'type="date"')}</section><section><div class="warn"><b>병원에서 먼저 확인해 주세요</b><p>당화혈색소(최근 2~3개월 평균 혈당 성적표)가 6.5% 이상인데 아직 진료 전이라면, 12주를 기다리지 말고 검사부터 받으세요.</p></div></section>`;
+const nav=max=>`<div class="day"><button data-a="day" data-v="-1" aria-label="하루 전">${IC.prev}</button><div><b>${fmt(cur)}</b><small>${cur==today()?'오늘':`<button data-a="now" class="s" style="font-size:16px">오늘로 돌아가기</button>`}</small></div><button data-a="day" data-v="1" aria-label="하루 뒤" ${max&&cur>=today()?'disabled':''}>${IC.next}</button></div>`;
+const meter=(n,v,g,u)=>`<div class="meter"><span>${n}</span><b>${v}<small> / ${g}${u}</small></b><i><i style="width:${Math.min(100,g?v/g*100:0)}%"></i></i></div>`;
+/* 운동 전에 막아야 하는 혈당인지. 운동 전 값이 있으면 그 값만 봐요 */
+const stopNow=g=>{g=g||{};const v=g.pre?[+g.pre]:GF.filter(f=>f[0]!='aft').map(f=>+g[f[0]]).filter(Boolean);return v.some(x=>x<70||x>=300)};
+function tip(g){
+  g=g||{};const v=GF.map(f=>+g[f[0]]).filter(Boolean),hi=Math.max(0,...v),lo=Math.min(999,...v);let o='';
+  if(lo<70)o+='<b>70 미만인 혈당이 있어요 (저혈당)</b><p>운동을 멈추고 주스 반 컵이나 사탕처럼 단것(당분 15g)을 드세요. 15분 뒤 다시 재세요. 정신이 흐리면 아무것도 먹이지 말고 119에 전화하세요.</p>';
+  if(hi>=300)o+='<b>300 이상인 혈당이 있어요</b><p>지금 운동은 쉬고 물을 마시며 병원에 연락해 상의하세요. 토하거나 숨이 차거나 정신이 흐리면 바로 응급실로 가세요.</p>';
+  else if(hi>=250)o+='<b>혈당이 높은 편이에요 (250 이상)</b><p>힘든 운동은 쉬세요. 다시 재도 계속 높으면 병원에 연락하세요.</p>';
+  else if(!o&&GF.some(f=>+g[f[0]]&&over(f[0],+g[f[0]])))o='<b>목표보다 높은 혈당이 있어요</b><p>하루는 흔들릴 수 있어요. 며칠 계속 높으면 이 기록을 병원에 보여 주세요.</p>';
+  return o;
+}
+const bpTip=r=>+r?.b?.sys>=180||+r?.b?.dia>=120?'<b>혈압이 아주 높아요 (180/120 이상)</b><p>5분 쉬고 다시 재세요. 그래도 높으면 바로 병원에 연락하세요. 가슴이 아프거나 숨이 차거나 말이 어눌하면 119에 전화하세요.</p>':'';
+const recs=()=>Object.keys(S.days).filter(k=>/^\d{4}-/.test(k)&&Object.values(S.days[k].g||{}).some(Boolean)).sort();
+const DK=()=>Object.keys(S.days).filter(k=>/^\d{4}-/.test(k)&&k<=today()).sort();
+const any=r=>!!r&&(['g','b','meals','done','meds'].some(k=>Object.values(r[k]||{}).some(Boolean))||!!r.note||!!r.food?.length);
+
+/* ---------- 홈 ---------- */
+const last=f=>{const K=DK();for(let i=K.length;i--;){const v=f(S.days[K[i]]);if(v)return{v,k:K[i]}}return null};
+const md=s=>s?+s.slice(5,7)+'/'+ +s.slice(8,10):'';
+const stat=(n,o,u,bad,goal)=>`<div class="stat"><small>${n}</small><div class="big">${o?esc(o.v):'–'}<small> ${u}</small></div><b class="pill${bad?' no':o?' ok':''}">${o?(bad||'목표 안'):'기록 없음'}</b><small>${o?.k?md(o.k)+', ':''}목표 ${goal}</small></div>`;
+function medCard(s){
+  const M=MEDS(),r=day(s),fut=s>today();
+  return M.length?`<div>${M.map(m=>`<div class="step"><button class="tick" data-a="med" data-v="${esc(m.id)}" aria-pressed="${!!r.meds?.[m.id]}" aria-label="${esc(m.name)} 먹었어요" ${fut?'disabled':''}>✓</button><b>${esc(m.name)}</b><small>${r.meds?.[m.id]?'먹었어요':'아직'}</small></div>`).join('')}</div>`:'<p>적어 둔 약이 없어요. 홈의 “약 이름 관리”에서 넣어 주세요.</p>';
+}
+const todo=(a,v,icon,n,sub,ok)=>`<button class="todo${ok?' ok':''}" data-a="${a}" data-v="${v}"><i class="bub">${ok?IC.ok:IC[icon]}</i><span><b>${n}</b><small>${sub}</small></span>${IC.next}</button>`;
+function vHome(){
+  const t=today(),r=day(t),st=S.cfg?.start,p=planOn(t),dn=p.steps.filter(s=>r.done?.[s[0]]).length,all=dn==p.steps.length,al=tip(r.g)+bpTip(r),g=GO(),M=MEDS();
+  const f=last(d=>+d.g?.fast),q=last(pav),b=last(d=>+d.b?.sys?d.b.sys+'/'+(d.b.dia||'?'):0),bd=b&&S.days[b.k].b,w=last(d=>+d.b?.wt);
+  const a=tv('a1c.m3')?{v:tv('a1c.m3'),k:tv('a1c.m3Date')}:tv('a1c.cur')?{v:tv('a1c.cur'),k:tv('a1c.curDate')}:null;
+  const D7=[...Array(7)].map((_,i)=>add(t,-i)),ew=D7.reduce((n,s)=>n+exMin(day(s)),0),fs=foods(r),gn=GF.filter(x=>+r.g?.[x[0]]).length,mt=M.filter(m=>r.meds?.[m.id]).length;
+  /* 약을 처음 표시한 날부터만 세요 */
+  const m0=DK().find(k=>Object.values(S.days[k].meds||{}).some(Boolean)),md7=m0?D7.filter(k=>k>=m0):[],mn=md7.reduce((n,s)=>n+M.filter(m=>day(s).meds?.[m.id]).length,0);
+  const cta=!st?['tab','today','운동 시작일 정하기']:!all?['tab','today',dn?'이어서 운동하기':'오늘 운동 시작하기']:!gn?['sheet','log','오늘 혈당 적기']:null;
+  return scene()+`<section><h2>${fmt(t)}</h2>${al?`<div class="warn">${al}</div>`:''}
+  <div class="todos">${todo('tab','today','run','운동',!st?'시작일을 먼저 정해요':all?'모두 마쳤어요':p.walk?`${p.how} ${p.walk}분${p.mv.length?`, 근력 ${p.sm}분`:''}`:'쉬는 날, 스트레칭만 해요',st&&all)}${todo('sheet','log','drop','혈당',gn?`${gn}번 적었어요`:'아직 안 적었어요',gn)}${todo('food','','food','식사',fs.length?`탄수화물 ${carbs(fs)} / ${carbGoal()}g`:'아직 안 적었어요',fs.length)}${M.length?todo('jump','meds','pill','약',mt==M.length?'모두 먹었어요':`${M.length}번 중 ${mt}번 먹었어요`,mt==M.length):''}</div>
+  ${cta?`<button class="go" data-a="${cta[0]}" data-v="${cta[1]}">${cta[2]}</button>`:'<p>오늘 운동과 혈당 기록을 모두 마쳤어요.</p>'}</section>
+  <section><h2>내 몸 숫자</h2><div class="two">${stat('아침 공복 혈당',f,'mg/dL',f&&(f.v<70?'너무 낮아요':f.v<80?'조금 낮아요':over('fast',f.v)?'높아요':''),'80~'+g.fast)}${stat('식후 혈당 평균',q,'mg/dL',q&&(q.v<70?'너무 낮아요':over('post',q.v)?'높아요':''),g.post+' 미만')}${stat('당화혈색소',a,'%',a&&+a.v>=g.a1c&&'높아요',g.a1c+' 미만')}${stat('혈압',b,'',b&&(+bd.sys>=g.sys||+bd.dia>=g.dia)&&'높아요',g.sys+'/'+g.dia+' 미만')}</div>${w?`<p>체중 <b>${w.v}kg</b> (${md(w.k)})</p>`:''}<button class="line" data-a="tab" data-v="trend">혈당 그래프 보기</button><p class="s">당화혈색소는 최근 2~3개월 평균 혈당 성적표예요. 내 목표는 의사 선생님과 정하세요.</p></section>
+  <section id="meds"><h2>오늘 먹는 약</h2>${medCard(t)}${M.length&&md7.length?`<p class="s">최근 ${md7.length}일 동안 ${M.length*md7.length}번 중 ${mn}번 먹었어요.</p>`:''}
+  <button class="line" data-a="sheet" data-v="meds">약 이름 관리</button></section>
+  <section><h2>최근 7일 운동</h2>${meter('걷기와 다른 운동',ew,150,'분')}<p>${ew>=150?'150분을 채웠어요. 식후 걷기를 계속 이어 가요.':`150분까지 ${150-ew}분 남았어요.`}</p></section>`;
+}
+
+/* ---------- 오늘 운동 ---------- */
+function vToday(){
+  if(!S.cfg?.start)return START();
+  const p=planOn(cur),r=day(cur),isT=cur==today(),fut=cur>today(),w=weekOf(cur),W=clampW(w),done=k=>!!r.done?.[k],rest=p.steps.filter(s=>!done(s[0])),all=!rest.length,live=T&&T.s==cur,stop=isT&&stopNow(r.g),run=isT&&!all&&!live&&!stop,q=+r.g?.pre,pre=q>=250?tip({pre:q}):q&&q<100?'<b>운동 전 혈당이 100보다 낮아요</b><p>간식을 조금 먹고 운동을 시작하세요.</p>':'';
+  return nav()+`<section><h2>${w<1?'첫 주 미리 보기':all?'이날 운동을 모두 마쳤어요':p.walk?`${p.how} ${p.walk}분`+(p.mv.length?`, 근력 ${p.sm}분`:''):'쉬는 날, 스트레칭만 해요'}</h2>
+  ${stop?`<div class="warn">${tip(r.g.pre?{pre:r.g.pre}:r.g)}<p>다시 재서 “운동 전” 칸에 적으면 운동을 시작할 수 있어요.</p></div>`:''}
+  ${isT&&!stop&&!all&&pre?`<div class="warn">${pre}</div>`:''}
+  <div>${p.steps.map(([k,t,m,d])=>`<div class="step ${live&&T.k==k?'on':''}"><button class="tick" data-a="tick" data-v="${k}" aria-pressed="${done(k)}" aria-label="${t} 했어요" ${fut?'disabled':''}>✓</button><div><b>${t}</b><small>${d}</small></div><b class="mm">${m}분</b></div>`).join('')}</div>
+  ${done('walk')?`<div class="adj"><span>실제로 걸은 시간</span><button class="line" data-a="min" data-v="-5" aria-label="5분 줄이기">−</button><b class="num">${+r.min||0}분</b><button class="line" data-a="min" data-v="5" aria-label="5분 늘리기">+</button></div>`:''}
+  ${run?`<button class="go" data-a="run">${rest.length<p.steps.length?'이어서 운동하기':'운동 시작하기'} (${rest.reduce((a,s)=>a+s[2],0)}분)</button>`:''}
+  ${isT&&all&&!r.g?.post?'<p>저녁 첫술을 뜨고 2시간이 되면 혈당을 재 보세요.</p>':''}
+  ${live||fut?'':!isT?'<button class="line" data-a="sheet" data-v="log">이날 기록 고치기</button>':stop&&!all?'<button class="go" data-a="resugar">다시 잰 혈당 적기</button>':all&&!r.g?.post?'<button class="go" data-a="sheet" data-v="log">운동 후 혈당 적기</button>':''}
+  <p class="s">가슴이 아프거나 어지럽거나 숨쉬기 힘들면 바로 멈추고 진료받으세요. 가슴 통증이 계속되면 119에 전화하세요.</p></section>
+  ${w>=1&&w<=12?`<section><h2>${w}주차 진행</h2>${meter('걷기',wkMin(w),goalMin(w),'분')}${meter('운동한 날',wkDone(w),5,'일')}${goalStr(w)?meter('근력운동',wkStr(w),goalStr(w),'번'):''}${w>2?`<p class="s">${S.cfg.easy?.[w]?'이번 주는 앞 단계 계획으로 쉽게 하고 있어요.':'피로가 다음 날까지 남거나 아프면 쉬운 계획으로 바꾸세요.'}</p><button class="line" data-a="easy" data-v="${w}">${S.cfg.easy?.[w]?'원래 계획으로 되돌리기':'이 주를 쉽게 바꾸기'}</button>`:''}</section>`:''}`;
+}
+/* ---------- 식사 기록과 탄수화물 ---------- */
+const MEAL=[['b','아침'],['l','점심'],['d','저녁'],['s','간식']];
+/* 예전 식사 글(meals)도 음식 한 줄로 보여 줘요 */
+const foods=r=>r?.food||Object.entries(r?.meals||{}).filter(e=>e[1]).map(([m,n])=>({id:'old-'+m,m,n,c:null}));
+const r1=n=>Math.round(n*10)/10,carbs=l=>r1(l.reduce((a,x)=>a+(+x.c||0),0)),carbGoal=()=>S.cfg?.carb||225;
+const mealText=m=>r=>foods(r).filter(x=>x.m==m).map(x=>x.n+(x.c==null?'':` ${x.c}g`)).join(', ');
+const EX=[['곡류군','100kcal','탄수화물 23g, 단백질 2g',23,['밥 70g (1/3공기)','식빵 35g (1쪽)','감자 140g (중 1개)','삶은 국수 90g (1/2공기)']],['어육류군','50~75kcal','단백질 8g, 지방 2~5g',0,['닭가슴살 40g','흰살생선 50g (1토막)','쇠고기 40g','달걀 55g (1개)','두부 80g (1/5모)']],['채소군','20kcal','탄수화물 3g, 단백질 2g',3,['시금치 70g (익혀서 1/3컵)','배추 70g','오이 70g','김치 50g','버섯 50g']],['지방군','45kcal','지방 5g',0,['식용유·참기름 5g (1작은술)','땅콩 8g (8개)','호두 8g (1.5개)']],['우유군','125kcal','탄수화물 10g, 단백질 6g, 지방 7g',10,['우유 200ml (1컵)','무가당 두유 200ml (1컵)']],['과일군','50kcal','탄수화물 12g',12,['사과 80g (1/3개)','귤 120g (1개)','바나나 50g (1/2개)','딸기 150g (7개)']]];
+const GOOD=['현미, 보리, 귀리 같은 잡곡밥','잎채소, 브로콜리, 버섯, 해조류','두부, 콩, 생선, 껍질 벗긴 닭고기','무가당 우유, 플레인 요거트','견과류 한 줌 (하루 1번)','사과, 딸기, 토마토 같은 생과일을 알맞은 양만'],LESS=['탄산음료, 과일주스, 달달한 커피 음료','사탕, 케이크, 과자, 떡','흰 빵, 라면, 흰쌀밥 많이 먹기','튀김, 삼겹살 같은 기름진 고기','젓갈, 장아찌 같은 짠 음식','술 (저혈당 위험도 있어요)'];
+const nowMeal=()=>{const h=new Date().getHours();return h<10?'b':h<15?'l':h<17?'s':h<21?'d':'s'};
+let fm=nowMeal(),fd={n:'',c:''};
+const carbLine=(l,g)=>{const t=carbs(l),x=l.filter(f=>f.c==null).length;return (!l.length?'음식을 더하면 목표와 비교해 드려요.':t>g?`목표보다 ${r1(t-g)}g 많아요. 다음 끼니의 밥, 빵, 면 양을 살펴보세요.`:`목표까지 ${r1(g-t)}g 남았어요.`)+(x?` 양을 모르는 음식 ${x}개는 빠졌어요.`:'')};
+function addFood(n,c){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5),s=C(),m=fm;edit(s,r=>{r.food=[...foods(r),{id,m,n,c}];delete r.meals});render();toast(`${MEAL.find(x=>x[0]==m)[1]}에 ${n} 더했어요.`,()=>{edit(s,r=>{r.food=foods(r).filter(x=>x.id!=id)});render()})}
+let RF=[];const recent=()=>{const o=new Map();for(const k of DK().reverse())for(const x of foods(S.days[k]).slice().reverse())if(x.c!=null&&!o.has(x.n)&&o.size<6)o.set(x.n,x);return[...o.values()]};
+const AFTER={b:'mPost',l:'lPost',d:'post'};
+function vFood(){
+  const gg=day(cur).g||{};
+  const l=foods(day(cur)),g=carbGoal(),dis=cur>today()?'disabled':'';
+  return nav(1)+`<section><h2>${cur==today()?'오늘':'이날'} 먹은 탄수화물</h2><div class="big">${carbs(l)}<small> / ${g}g</small></div><div class="meter one"><i><i style="width:${Math.min(100,carbs(l)/g*100)}%"></i></i></div><p>${carbLine(l,g)}</p><p class="s">탄수화물은 밥, 빵, 과일에 많고 혈당을 가장 많이 올리는 영양소예요.</p><button class="go" data-a="sheet" data-v="food" ${dis}>${dis?'아직 오지 않은 날이에요':'음식 적기'}</button></section>
+  <section><h2>끼니별 기록</h2>${MEAL.map(([k,n])=>{const f=l.filter(x=>x.m==k);return`<div class="ml"><div class="mh"><h3>${n}</h3><b>${carbs(f)}g</b></div>${f.length?f.map(x=>`<div class="fr"><span>${esc(x.n)}</span><b>${x.c==null?'모름':esc(x.c)+'g'}</b><button data-a="delfood" data-v="${esc(x.id)}" aria-label="${esc(x.n)} 지우기">지우기</button></div>`).join(''):'<p class="s">아직 기록이 없어요.</p>'}${gg[AFTER[k]]?`<p class="af">식후 2시간 혈당 <b class="${over(AFTER[k],gg[AFTER[k]])||gg[AFTER[k]]<70?'hi':''}">${esc(gg[AFTER[k]])}</b></p>`:''}</div>`}).join('')}<p class="s">식후 혈당을 적으면 그 끼니 아래에 함께 나와요. 어떤 음식에 혈당이 오르는지 볼 수 있어요.</p></section>
+  <section><h2>자주 먹으면 좋은 음식</h2><p>식이섬유(천천히 소화되는 성분)가 많아 혈당을 천천히 올려요.</p><ul>${GOOD.map(x=>`<li>${x}</li>`).join('')}</ul></section>
+  <section><h2>줄이거나 피할 음식</h2><p>혈당을 빨리 올리거나 기름과 소금이 많아요.</p><ul>${LESS.map(x=>`<li>${x}</li>`).join('')}</ul><div class="nt">혈당이 70 미만일 때는 달라요. 그때는 주스 반 컵이나 사탕을 바로 드세요.</div></section>
+  <section><h2>하루 목표</h2><p>하루 탄수화물 <b>${g}g</b></p><button class="line" data-a="sheet" data-v="goal">하루 목표 바꾸기</button></section>`;
+}
+const foodForm=()=>{RF=recent();const l=foods(day(cur)),g=carbGoal(),dis=cur>today()?'disabled':'',mn=MEAL.find(x=>x[0]==fm)[1];return nav(1)+`<section><p>${mn} <b>${carbs(l.filter(x=>x.m==fm))}g</b>, 하루 <b>${carbs(l)}</b> / ${g}g</p><div class="seg four" role="group" aria-label="끼니 고르기">${MEAL.map(m=>`<button data-a="meal" data-v="${m[0]}" aria-pressed="${fm==m[0]}">${m[1]}</button>`).join('')}</div>${field('f-name','음식 이름','',`type="text" maxlength="40" placeholder="예: 잡곡밥 1/3공기" value="${esc(fd.n)}" ${dis}`)}${field('f-carb','탄수화물 (g)','모르면 비워 두거나 아래 교환표에서 고르세요.',`class="num" type="number" inputmode="decimal" step="0.1" min="0" max="300" placeholder="예: 23" value="${esc(fd.c)}" ${dis}`)}<button class="go" data-a="addfood" ${dis}>${dis?'아직 오지 않은 날이에요':mn+'에 더하기'}</button>${RF.length&&!dis?`<h3>최근 먹은 음식</h3><div class="chips">${RF.map((x,i)=>`<button data-a="again" data-v="${i}">${esc(x.n)} <b>${esc(x.c)}g</b></button>`).join('')}</div>`:''}</section>
+  <section><h2>식품교환표에서 고르기</h2><p>영양이 비슷한 음식끼리 6개 무리(군)로 묶은 표예요. 같은 군에서는 밥 1/3공기를 식빵 1쪽으로 바꿔 먹을 수 있어요.</p><p class="s">음식을 누르면 <b>${mn}</b>에 1단위가 더해져요. 두 번 누르면 2단위예요.</p>${EX.map((e,i)=>`<details id="x${i}"><summary><span>${e[0]} <small>${e[1]}</small><small class="blk">${e[2]}</small></span></summary><div class="xs">${e[4].map((f,j)=>`<button data-a="pick" data-v="${i}-${j}" ${dis}><span>${f}</span><b>+${e[3]}g</b></button>`).join('')}</div></details>`).join('')}<p class="s">대한당뇨병학회 식품교환표를 바탕으로 한 대표 예시예요. “당뇨 공부”의 수첩 표와는 두부, 사과, 귤, 바나나의 양이 조금 달라요.</p></section>`};
+
+/* ---------- 기록 적기 ---------- */
+function vLog(){
+  const r=day(cur),g=r.g||{},b=r.b||{},t=tip(g),dis=cur>today()?'disabled':'';
+  const G=GF.map(([k,n])=>field('g-'+k,n,'',`class="num" data-g="${k}" type="number" inputmode="numeric" min="20" max="600" value="${+g[k]||''}" ${dis}`));
+  const B=(k,n,h,ph)=>field('b-'+k,n,h,`class="num" data-b="${k}" type="number" inputmode="decimal" step="${k=='wt'?.1:1}" min="${RB[k][0]}" max="${RB[k][1]}" placeholder="예: ${ph}" value="${b[k]??''}" ${dis}`);
+  return nav(1)+`<section><h2>혈당 (mg/dL)</h2><p>잰 것만 적어요. 식후는 첫술을 뜨고 2시간 뒤에 재요.</p><div class="two">${G.slice(0,6).join('')}</div>
+  <details id="moreg" ${g.bed||g.pre||g.aft||stopNow(g)?'open':''}><summary>자기 전, 운동 전후 혈당</summary><div class="in two">${G.slice(6).join('')}</div></details>
+  <div class="warn" id="tip" role="status" ${t?'':'hidden'}>${t}</div></section>
+  <section><h2>혈압, 체중, 운동</h2><div class="two">${B('sys','위 혈압','','130')+B('dia','아래 혈압','','80')+B('wt','체중 (kg)','','72.4')+B('ex','다른 운동 (분)','','30')}</div><p class="s">앱에서 한 걷기는 저절로 더해져요. 여기에는 수영, 자전거처럼 따로 한 운동만 적어요.</p>
+  <div class="warn" id="btip" role="status" ${bpTip(r)?'':'hidden'}>${bpTip(r)}</div><button class="go" data-a="put" ${dis}>저장하기</button><p class="s" id="saved" role="status">${dis?'아직 오지 않은 날이에요.':'칸을 벗어나면 저절로 저장돼요.'}</p></section>
+  <section><h2>먹은 약</h2>${medCard(cur)}</section>
+  <section><h2>식사</h2><p>${foods(r).length?`음식 ${foods(r).length}개, 탄수화물 ${carbs(foods(r))}g`:'아직 적은 음식이 없어요.'}</p><button class="line" data-a="sheet" data-v="food">먹은 음식 적기</button></section>
+  <section><label for="note">하루 메모<textarea id="note" data-x="note" rows="2" aria-describedby="e-note" placeholder="예: 무릎이 조금 뻐근함" ${dis}>${esc(r.note)}</textarea><span class="err" id="e-note" role="alert"></span></label></section>
+  ${any(r)?'<section><button class="line bad" data-a="delday">이날 기록 지우기</button></section>':''}`;
+}
+
+/* ---------- 흐름과 지난 기록 ---------- */
+let more=false,span=14;
+const cell=(n,f,v)=>`<span class="${v&&(over(f,v)||v<70)?'hi':''}">${n} ${v?v+(v<70?' 낮음':over(f,v)?' 높음':''):'–'}</span>`;
+const bar=(n,v,m,c='')=>`<div class="meter"><span>${n}</span><b>${v}</b><i><i style="width:${v/m*100}%;${c}"></i></i></div>`;
+function compare(){
+  const a=[],b=[];recs().forEach(k=>{const v=+S.days[k].g.post;if(v)(S.days[k].done?.walk?a:b).push(v)});
+  if(a.length<3||b.length<3)return`<p>걸은 날과 안 걸은 날의 저녁 식후 혈당을 각각 3번 이상 재면 비교가 나와요. 지금은 ${a.length}번, ${b.length}번이에요.</p>`;
+  const d=avg(b)-avg(a),m=Math.max(avg(a),avg(b));
+  return bar(`걸은 날 (${a.length}번)`,avg(a),m)+bar(`안 걸은 날 (${b.length}번)`,avg(b),m,'background:var(--soft)')+`<p>${d>0?`걸은 날이 평균 <b>${d}</b> 낮아요.`:d<0?`걸은 날이 평균 <b>${-d}</b> 높아요.`:'평균이 같아요.'} 먹은 음식에 따라서도 달라져요.</p>`;
+}
+const medNames=r=>MEDS().filter(m=>r.meds?.[m.id]).map(m=>m.name).join(', ');
+const COL=[['날짜',(r,k)=>k],...GF.map(f=>[f[1],r=>r.g?.[f[0]]]),['위 혈압',r=>r.b?.sys],['아래 혈압',r=>r.b?.dia],['체중(kg)',r=>r.b?.wt],['걷기(분)',r=>r.done?.walk?r.min:''],['근력운동',r=>r.done?.str?'함':''],['다른 운동(분)',r=>r.b?.ex],['먹은 약',medNames],...MEAL.map(m=>[m[1]+(m[0]=='s'?'':' 식사'),mealText(m[0])]),['탄수화물(g)',r=>foods(r).length?carbs(foods(r)):''],['메모',r=>r.note]];
+const safe=x=>String(x??'').replace(/\s+/g,' ').replace(/^[=+\-@]/,"'$&");
+const rows=()=>DK().filter(k=>any(S.days[k])).map(k=>COL.map((c,i)=>i?safe(c[1](S.days[k],k)):k));
+const rate=()=>{const R=recs().filter(k=>{const d=diff(today(),k);return d>=0&&d<span}).map(k=>S.days[k].g),row=(n,ks,lo)=>{const v=R.flatMap(g=>ks.map(f=>[f,+g[f]])).filter(x=>x[1]),ok=v.filter(x=>x[1]>=lo&&!over(x[0],x[1])).length;return v.length?`<div class="meter"><span>${n}</span><b>${ok}<small> / ${v.length}번</small></b><i><i style="width:${ok/v.length*100}%"></i></i></div>`:''};return row('공복이 목표 안',['fast'],80)+row('식후가 목표 안',POST,70)};
+function vTrend(){
+  const K=DK().filter(k=>any(S.days[k])),R=recs(),t=today(),wk=[...Array(7)].map((_,i)=>day(add(t,-i))),g=GO(),pa=avg(wk.flatMap(r=>POST.map(f=>+r.g?.[f])).filter(Boolean)),fa=avg(wk.map(r=>+r.g?.fast).filter(Boolean));
+  return `<section><h2>혈당 흐름</h2><div class="seg" role="group" aria-label="기간"><button data-a="span" data-v="14" aria-pressed="${span==14}">최근 2주</button><button data-a="span" data-v="84" aria-pressed="${span==84}">최근 12주</button></div><svg id="chart" width="100%" height="240" role="img" aria-label="최근 혈당 그래프"></svg><div class="two"><div><small>최근 7일 공복 평균</small><div class="big" style="color:var(--plum)">${fa??'–'}</div><small>목표 80~${g.fast}</small></div><div><small>최근 7일 식후 평균</small><div class="big" style="color:var(--hot)">${pa??'–'}</div><small>목표 ${g.post} 미만</small></div></div>${rate()?`<div>${rate()}</div>`:''}</section>
+  <section><h2>걷기 효과</h2>${compare()}</section>
+  <section><h2>지난 기록</h2>${K.length?`<div>${K.slice(more?0:-7).reverse().map(k=>{const r=S.days[k];return`<button class="rec" data-a="goto" data-v="${esc(k)}"><b>${md(k)}</b>${cell('공복','fast',+r.g?.fast)}${cell('식후','post',pav(r))}</button>`}).join('')}</div><p class="s">줄을 누르면 그날 기록을 고치는 창이 올라와요.</p>${K.length>7?`<button class="line" data-a="more">${more?'최근 7개만 보기':`모두 보기 (${K.length}개)`}</button>`:''}
+  <details id="all"><summary>모든 칸을 표로 보기</summary><p class="s">옆으로 밀어서 보세요.</p><div class="tbl wide" tabindex="0" role="region" aria-label="전체 기록표"><table><thead><tr>${COL.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows().reverse().slice(0,120).map(r=>`<tr>${r.map((c,i)=>`<td>${i?esc(c):md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>
+  <section><h2>병원에 가져가기</h2><button class="line" data-a="sum">진료용 요약 복사하기</button><button class="line" data-a="copy">엑셀에 붙일 기록 복사하기</button><button class="line" data-a="csv">엑셀 파일(CSV)로 저장하기</button><p class="s" id="copied" role="status"></p><textarea id="dump" rows="6" hidden readonly aria-label="복사할 기록"></textarea>`:'<p>아직 기록이 없어요. 처음에는 일주일에 3일만 재도 충분해요.</p>'}</section>`;
+}
+function chart(){
+  const el=$('chart');if(!el)return;const W=el.clientWidth;if(!W)return;const H=240,t0=today(),R=recs().filter(k=>{const d=diff(t0,k);return d>=0&&d<span}),L=8,go=GO(),val=(k,f)=>f=='fast'?+S.days[k].g.fast:pav(S.days[k]),vals=R.flatMap(k=>[val(k,'fast'),val(k,'post')]).filter(Boolean);
+  const lo=Math.min(80,...vals)-10,hi=Math.max(200,...vals)+15,y=v=>H-32-(v-lo)/(hi-lo)*(H-64),x=k=>W-L-diff(t0,k)*(W-2*L)/(span-1),dt=k=>+k.slice(5,7)+'/'+ +k.slice(8);
+  let s=[[go.fast,'--plum'],[go.post,'--hot']].map(([v,c])=>`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(${c})" stroke-width="1.5" stroke-dasharray="4 5"/>`).join('');
+  [['fast','--plum','공복',go.fast],['post','--hot','식후',go.post]].forEach(([f,c,n,m],q)=>{const p=R.filter(k=>val(k,f)).map(k=>[x(k),val(k,f)]),X=q?W/2:0;
+    s+=`<circle cx="${X+6}" cy="10" r="6" fill="var(${c})"/><text x="${X+18}" y="16" font-size="16" fill="var(--ink)">${n} (목표선 ${m})</text>`;
+    if(p.length)s+=`<polyline points="${p.map(a=>a[0]+','+y(a[1])).join(' ')}" fill="none" stroke="var(${c})" stroke-width="2.5" stroke-linejoin="round"/>`+p.map(a=>`<circle cx="${a[0]}" cy="${y(a[1])}" r="${span>14?3:4.5}" fill="var(${c})"/>`).join('')+(z=>`<text x="${Math.min(z[0],W-14)}" y="${y(z[1])+(q?-12:24)}" text-anchor="middle" font-size="16" font-weight="800" fill="var(${c})" stroke="var(--bg)" stroke-width="5" paint-order="stroke">${z[1]}</text>`)(p.at(-1))});
+  if(!vals.length)s+=`<text x="${W/2}" y="${y(155)+5}" text-anchor="middle" font-size="16" fill="var(--soft)">혈당을 적으면 선이 그려져요</text>`;
+  s+=`<text x="0" y="${H-4}" font-size="16" fill="var(--soft)">${dt(add(t0,1-span))}</text><text x="${W}" y="${H-4}" text-anchor="end" font-size="16" fill="var(--soft)">오늘</text>`;
+  el.innerHTML=s;const z=R.at(-1);el.setAttribute('aria-label',z?`최근 ${span==14?'2주':'12주'} 혈당 그래프. 마지막 기록 ${fmt(z)}, 공복 ${+S.days[z].g.fast||'없음'}, 식후 ${pav(S.days[z])||'없음'}`:'혈당 그래프. 이 기간에는 기록이 없어요.');
+}
+const totals=()=>{const K=DK();return{d:K.filter(did).length,m:K.reduce((a,k)=>a+(S.days[k].done?.walk?+S.days[k].min||0:0),0),s:K.filter(k=>S.days[k].done?.str).length}};
+function vWeeks(){
+  const w=weekOf(today()),has=!!S.cfg?.start,c=S.cfg||{},t=totals();
+  return `<section><h2>지금까지</h2>${has?`<div class="fig"><div><b>${t.d}일</b><small>운동한 날</small></div><div><b>${t.m}분</b><small>걷기</small></div><div><b>${t.s}번</b><small>근력운동</small></div></div>`:'<p>먼저 시작일을 정해 주세요. 계획은 미리 볼 수 있어요.</p><button class="go" data-a="sheet" data-v="start">운동 시작일 정하기</button>'}</section>
+  <section><h2>주차별 계획</h2><p class="s">주차를 누르면 요일별 운동이 나와요. 오른쪽은 한 주에 걸을 시간이에요.</p><div>${GOAL.map((g,i)=>{const k=i+1,ds=has?wkDays(k):null;return `<button class="wk ${has&&k==w?'now':''}" data-a="week" data-v="${k}"><span class="n">${k}주차</span><span>${g}${c.easy?.[k]?' (쉽게)':''}<span class="dots" role="img" aria-label="${wkDone(k)}일 운동">${(ds||Array(7).fill(0)).map(s=>`<i class="${s&&did(s)?'on':''}"></i>`).join('')}</span></span><b class="c">${goalMin(k)}분</b><i class="chev"></i></button>`}).join('')}</div></section>
+  <section><h2>12주의 성적표</h2><p>당화혈색소를 처음과 12주 뒤에 재서 비교해요.</p><button class="line" data-a="tab" data-v="test">당화혈색소 적으러 가기</button></section>
+  ${has||DK().length||S.cfg?`<section><h2>기록 관리</h2>${!has?'':`<p>${fmt(c.start)}에 시작했어요.</p><button class="line" data-a="sheet" data-v="start">시작일 바꾸기</button>`}<button class="line" data-a="sheet" data-v="wipe">기록 모두 지우기</button></section>`:''}`;
+}
+/* ---------- 검사 수치와 목표 ---------- */
+const ITEMS=[['fbg','공복 혈당','mg/dL','80~130','혈당, 혈압, 체중'],['ppg','식후 혈당','mg/dL','180 미만'],['bp','혈압','mmHg','140/85 미만'],['wt','몸무게','kg',''],['tc','총 콜레스테롤','mg/dL','180 미만','피 속 기름 (콜레스테롤)'],['ldl','나쁜 콜레스테롤 (LDL)','mg/dL','100 미만'],['hdl','좋은 콜레스테롤 (HDL)','mg/dL','남 40, 여 50 이상'],['tg','중성지방','mg/dL','150 미만'],['uacr','소변 단백질 (알부민/크레아티닌비)','mg/g','30 미만','콩팥'],['egfr','콩팥이 거르는 힘 (eGFR)','mL/min','60 이상']];
+const TC=[['cur','지금 수치'],['curDate','지금 검사한 날'],['goal','목표'],['m3','3개월 뒤 수치'],['m3Date','3개월 뒤 검사한 날']];
+const tf=(it,ph)=>TC.map(([c,n])=>{const k=it+'.'+c,d=/Date/.test(c);return field('t-'+it+'-'+c,n,'',`type="${d?'date':'text'}" data-t="${k}" ${d?'':`maxlength="20" placeholder="${c=='goal'&&ph?'예: '+ph:''}"`} value="${esc(tv(k))}"`)}).join('');
+const adiff=()=>{const a=+tv('a1c.cur'),b=+tv('a1c.m3');if(!a||!b)return'';const d=Math.round((b-a)*10)/10,m=Math.max(a,b);return bar('처음',a,m,'background:var(--soft)')+bar('3개월 뒤',b,m)+`<p>${d<0?`${-d}%p 내려갔어요.`:d>0?`${d}%p 올라갔어요. 병원에서 상의해 보세요.`:'처음과 같아요. 병원에서 상의해 보세요.'}</p>`};
+function vTest(){
+  return `<section><h2>당화혈색소 (%)</h2><p>최근 2~3개월의 평균 혈당 성적표예요. 12주 운동을 시작할 때와 마친 뒤를 비교해요.</p><p>${tsum('a1c')}</p><div>${adiff()}</div><button class="line" data-a="sheet" data-v="lab-a1c">당화혈색소 적기</button></section>
+  <section><h2>병원 검사 수치</h2><p>누르면 적는 창이 올라와요. 혈당과 혈압의 목표를 바꾸면 다른 화면의 “높음” 표시도 그 숫자를 따라가요.</p>${ITEMS.map(([k,n,u,g,h])=>`${h?`<h3>${h}</h3>`:''}<button class="lab" data-a="sheet" data-v="lab-${k}"><span><b>${n}</b> <small>${u}</small><small class="blk">${tsum(k)}</small></span><i class="chev"></i></button>`).join('')}</section>
+  <section><label for="memo">병원 메모<textarea id="memo" data-x="memo" rows="4" maxlength="2000" placeholder="의사 선생님 말씀, 약이 바뀐 내용">${esc(S.cfg?.memo)}</textarea></label><p class="s">흐린 글씨의 예시 목표는 일반적인 값이에요. 내 목표는 의사 선생님과 정하세요.</p></section>`;
+}
+const tsum=k=>`지금 ${esc(tv(k+'.cur')||'–')}, 목표 ${esc(tv(k+'.goal')||'–')}`;
+
+/* ---------- 당뇨 공부 (내용은 guide.js) ---------- */
+const clean=s=>s.replace(/^· /,''),KD=t=>t.page?0:t.toc?1:2,GN=['당뇨 수첩','내 약과 영양제','더 읽을거리'];
+const GR=[0,1,2].map(n=>TOPICS.map((t,i)=>i).filter(i=>KD(TOPICS[i])==n));
+function table(R){
+  const w=R[0].length>3;
+  return `${w?'<p class="s">옆으로 밀어서 보세요.</p>':''}<div class="tbl ${w?'wide" tabindex="0" role="region" aria-label="표':''}"><table><thead><tr>${R[0].map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${R.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+let gq='';const hay=TOPICS.map(t=>JSON.stringify(t).toLowerCase());
+const found=()=>{const q=gq.trim().toLowerCase(),l=q?hay.map((h,i)=>i).filter(i=>hay[i].includes(q)):[];return !q?'':`<p class="s">${l.length?l.length+'개를 찾았어요.':'찾은 내용이 없어요. 더 짧은 낱말로 찾아보세요.'}</p><div class="toc">${l.map(i=>`<button data-a="read" data-v="${i}"><span>${esc(clean(TOPICS[i].label))}</span></button>`).join('')}</div>`};
+function vGuide(){
+  return `<section>${field('gq','낱말로 찾기','',`type="search" placeholder="예: 저혈당, 떡, 발" value="${esc(gq)}"`)}<div id="found" role="status">${found()}</div></section>`+GR.map((l,n)=>`<section><h2>${GN[n]}</h2><div class="toc">${l.map(i=>{const t=TOPICS[i];return`<button class="${/^· /.test(t.label)&&!n?'sub':''}" data-a="read" data-v="${i}"><span>${esc(clean(t.label))}</span></button>`}).join('')}</div></section>`).join('');
+}
+function topic(gi){
+  const t=TOPICS[gi],l=GR[KD(t)],p=l.indexOf(gi),b=(i,n,c)=>i==null?'':`<button class="${c}" data-a="read" data-v="${i}"><small>${n}</small>${esc(clean(TOPICS[i].label))}</button>`;
+  return `<section class="gh"><h2 class="gt">${esc(clean(t.label))}</h2><p>${esc(t.lead)}</p><p class="s">${t.src?esc(t.src):'당뇨 수첩 '+ +t.page+'쪽'}</p></section>`+t.sections.map(s=>`<section><h3>${esc(s.h)}</h3>${s.items.length?`<ul>${s.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.rows.length?table(s.rows):''}${s.links.map(k=>`<a class="link" href="${esc(k[1])}" target="_blank" rel="noopener">${esc(k[0])}</a>${k[2]?`<small>${esc(k[2])}</small>`:''}`).join('')}${s.note?`<div class="nt">${esc(s.note)}</div>`:''}${s.warn?`<div class="warn"><b>꼭 확인하세요</b><p>${esc(s.warn)}</p></div>`:''}</section>`).join('')+`<section><div class="pn">${b(l[p-1],'이전','line')}${b(l[p+1],'다음','go')}</div><p class="s">쉬운 말로 정리한 자료예요. 치료는 의사 선생님과 정하세요.</p></section>`;
+}
+const F=(prop,body,h)=>`<svg viewBox="0 0 112 112" role="img" aria-label="@@"><path d="M8 100h96" stroke="var(--soft)" stroke-width="3"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${prop}" stroke="var(--soft)" stroke-width="5"/><path d="${body}" stroke="var(--plum)" stroke-width="8"/></g><circle cx="${h[0]}" cy="${h[1]}" r="8.5" fill="var(--hot)"/></svg>`;
+const MOVES=[
+ ['의자 스쿼트','허벅지와 엉덩이',F('M22 98V44M22 72h30v26','M58 38L40 64L68 70L64 97h10M58 42L86 44',[63,24]),['의자 앞에 발을 어깨너비로 벌리고 서요.','엉덩이를 뒤로 빼며 천천히 앉아요.','엉덩이가 의자에 살짝 닿으면 일어나요.']],
+ ['벽 푸시업','가슴과 팔',F('M96 10v88','M62 34L44 66L26 97h9M61 38L74 50L92 38',[68,21]),['벽에서 한 걸음 떨어져 손바닥을 대요.','팔꿈치를 굽혀 가슴을 벽 쪽으로 보내요.','몸을 곧게 편 채 천천히 밀어요.']],
+ ['까치발 들기','종아리',F('M82 98V46M82 70h20v28','M52 32V62L50 88L58 97M52 38L66 50L80 47',[52,17]),['의자 등받이를 가볍게 잡아요.','뒤꿈치를 들고 2초 멈춰요.','천천히 내려놓아요.']],
+ ['제자리 걷기','몸 데우기',F('M0 0','M54 36L53 64L52 97h9M53 64L74 66L72 84h8M54 40L38 52L46 64M54 40L70 50L80 40',[56,20]),['허리를 펴고 서요.','무릎을 번갈아 들어요.','팔도 앞뒤로 흔들어요.']],
+ ['종아리 늘리기','마무리',F('M98 10v88','M64 36L52 64L22 97h9M52 64L72 76L70 97h8M64 40L95 42',[69,22]),['벽을 짚고 한 발을 뒤로 보내요.','뒷발 뒤꿈치를 바닥에 붙여요.','20초쯤 버티고 발을 바꿔요.']]];
+const LINKS=[['관절 부담 없는 하체운동 4가지','https://www.youtube.com/shorts/-kTAvZG02NA','우석코치, 43초. 의자 하나로 해요. 근력운동 하는 날에 따라 해 보세요.'],['당뇨병 극복을 위한 하루 10분 운동','https://www.youtube.com/watch?v=vUnEtNHkDlg'],['계단 오르기와 집에서 하는 근력운동','https://www.youtube.com/watch?v=ymRwfwOe2ow'],['당뇨인 운동, 언제 어떻게 해야 하나요?','https://www.diabetes.or.kr/bbs/?code=news&mode=view&number=1218'],['당뇨인이라면 알아야 할 일상 운동법','https://new.diabetes.or.kr/bbs/?code=news&mode=view&number=1507&page=1'],['저항운동 따라 하기 (운동 자료집)','https://diabetes.or.kr/bbs/download.php?code=guide&number=1529#page=51']];
+const vHow=()=>`<section><h2>동작 다섯 가지</h2><p>숨을 참지 말고, 힘줄 때 내쉬세요. 의자는 벽에 붙여 두면 밀리지 않아요.</p><div>${MOVES.map((m,i)=>`<button class="mv" data-a="move" data-v="${i}">${m[2].replace("@@",m[0]+" 그림")}<span><b>${m[0]}</b><small>${m[1]}</small></span><i class="chev"></i></button>`).join('')}</div></section><section><h2>영상과 자료</h2><p>하루에 하나만 보고, 1~2개 동작만 따라 해요.</p>${LINKS.map(l=>`<a class="link" href="${esc(l[1])}" target="_blank" rel="noopener">${l[0]}</a>${l[2]?`<small>${l[2]}</small>`:''}`).join('')}</section><section><div class="warn"><b>바로 멈춰야 할 때</b><p>가슴 통증, 어지러움, 심한 숨참이 있으면 멈추고 진료받으세요. 증상이 계속되면 119에 전화하세요. 식은땀이 나고 손이 떨리면 혈당을 재세요.</p></div><h3>평소에 이렇게 해요</h3><p>저녁 먹고 바로 눕지 않기, 오래 앉아 있지 않기, 잠 충분히 자기. 지금 체중이 정상이면 살을 빼기보다 근육을 지키는 게 먼저예요.</p><p class="s">운동량과 혈당 목표는 대한당뇨병학회와 미국당뇨병학회의 권고를 참고했어요. 이 앱은 진단이나 치료를 대신하지 않아요.</p></section>`;
+/* ---------- 상세 화면(목록에서 한 단계 안) ---------- */
+const DETAIL={
+  week(k){const w=weekOf(today()),has=!!S.cfg?.start,ds=has?wkDays(k):null,ez=S.cfg?.easy?.[k];
+    return{t:k+'주차',h:`<section><h2>${GOAL[k-1]}</h2><p class="s">${STAGE(k)}${ds?`. ${fmt(ds[0])}부터`:''}</p>${meter('걷기',wkMin(k),goalMin(k),'분')}${meter('운동한 날',wkDone(k),5,'일')}${goalStr(k)?meter('근력운동',wkStr(k),goalStr(k),'번'):''}</section>
+    <section><h2>요일별 운동</h2><ul class="days">${(ds||[1,2,3,4,5,6,0]).map(x=>{const d=ds?D(x).getDay():x,p=plan(eff(k),d),ok=ds&&did(x);return`<li><b>${WD[d]}</b><span>${p.walk?`${p.how} ${p.walk}분`:`쉬는 날, 스트레칭 ${p.cool}분`}${p.sm?`<small class="blk">근력 ${p.sm}분: ${p.mv.join(', ')}</small>`:''}</span><b class="okk">${ok?'했어요':ds&&x==today()?'오늘':''}</b></li>`}).join('')}</ul>${has&&k>2&&k>=w?`<p class="s">${ez?'앞 단계 계획으로 쉽게 하고 있어요.':'피로가 다음 날까지 남거나 아프면 쉬운 계획으로 바꾸세요.'}</p><button class="line" data-a="easy" data-v="${k}">${ez?'원래 계획으로 되돌리기':'이 주를 쉽게 바꾸기'}</button>`:''}</section>`}},
+  move(i){const m=MOVES[i];return{t:m[0],h:`<section><div class="pic">${m[2].replace("@@",m[0]+" 자세 그림. "+m[3].join(" "))}</div><h2>이렇게 해요</h2><p class="s">${m[1]}</p><ol class="how">${m[3].map(t=>`<li>${t}</li>`).join('')}</ol><p>${i<3?'8~10번씩 해요. 힘이 남으면 2세트까지 해요.':'편한 만큼 천천히 해요.'} 숨을 참지 말고, 힘줄 때 내쉬세요.</p></section>`}},
+  topic(i){return{t:TABS.guide,h:topic(i)}}
+};
+/* ---------- 시트(잠깐 여는 적기 창) ---------- */
+const SHEET={
+  goal(){const g=carbGoal();return{t:'하루 목표 바꾸기',h:`<section>${field('cgoal','하루 탄수화물 목표 (g)','50~400 사이로 적어요. 사람마다 다르니 의사나 영양사와 정하세요.',`class="num" type="number" inputmode="numeric" min="50" max="400" value="${g}"`)}<button class="go" data-a="shut">다 적었어요</button></section>`}},
+  wipe(){return{t:'기록 모두 지우기',h:`<section><div class="warn"><b>모든 기록을 지울까요?</b><p>혈당, 운동, 약, 식사, 검사 수치, 메모, 시작일이 모두 지워지고 되돌릴 수 없어요.</p></div><button class="go" data-a="shut">지우지 않기</button><button class="line bad" data-a="wipe">모두 지우기</button></section>`}},
+  log(){return{t:'혈당과 몸 기록',h:vLog()}},
+  food(){return{t:'음식 적기',h:foodForm()}},
+  meds(){const M=MEDS();return{t:'약 이름 관리',h:`<section><div class="in">${M.map(m=>`<div class="mrow">${field('mn-'+esc(m.id),'약 이름','',`type="text" maxlength="30" data-mn="${esc(m.id)}" value="${esc(m.name)}"`)}<button class="line" data-a="meddel" data-v="${esc(m.id)}" aria-label="${esc(m.name)} 지우기">지우기</button></div>`).join('')}${field('mnew','새 약 이름','','type="text" maxlength="30" placeholder="예: 혈압약 아침"')}<button class="go" data-a="medadd">약 더하기</button></div></section>`}},
+  start(){return{t:S.cfg?.start?'시작일 바꾸기':'시작일 정하기',h:`<section>${field("sdate","시작일","바꿔도 적어 둔 기록은 지워지지 않아요.",`type="date" value="${esc(S.cfg?.start||today())}"`)}<button class="go" data-a="sput">시작일 저장하기</button></section>`}}
+};
+for(const [k,n,u,g] of[['a1c','당화혈색소','%','6.5 미만'],...ITEMS])SHEET['lab-'+k]=()=>({t:n,h:`<section><p class="s">${u}. 적으면 저절로 저장돼요.</p><div class="in">${tf(k,g)}</div><button class="go" data-a="shut">다 적었어요</button></section>`});
+let detail=null,sheetOn=null;
+/* C: 지금 적고 있는 날짜. 시트가 열려 있으면 시트의 날짜예요 */
+const C=()=>sheetOn?sheetOn.d:cur,rt=()=>sheetOn?$('sbody'):view;
+const fill=(el,h)=>{const y=el.scrollTop,op=[...el.querySelectorAll('details')].map(d=>[d.id,d.open]);el.innerHTML=h;op.forEach(([i,v])=>{const d=$(i);if(d&&v)d.open=true});el.scrollTop=y};
+const paint=()=>{
+  if(detail){const x=DETAIL[detail.k](detail.v);fill($('detail'),x.h);$('title').textContent=x.t;}
+  const bk=detail?tab:stack.at(-1)?.tab;$('back').hidden=!bk;if(bk)$('back').setAttribute('aria-label',(bk=='home'?'홈':TABS[bk])+' 화면으로 돌아가기');
+  if(sheetOn){const c=cur;cur=sheetOn.d;try{const x=SHEET[sheetOn.k]();$('stitle').textContent=x.t;fill($('sbody'),x.h)}finally{cur=c}}
+};
+
+/* ---------- 화면 전환 ----------
+   axis()  아래 탭 5개 사이: 탭바는 그대로, 본문만 탭 순서에 맞춰 좌우로
+   drill() 메뉴·목록에서 자세히: 오른쪽에서 들어오고, 뒤로 가면 반대로. 목록 위치는 그대로
+   sheet() 적기와 고치기: 아래에서 올라오고, 닫으면 보던 화면으로 */
+const ORDER=['home','today','log','food','trend']; /* 아래 탭 순서 */
+/* 아래 탭이 아닌 화면에 들어올 때, 돌아갈 화면의 상태(날짜, 스크롤, 펼친 칸)를 쌓아 둬요 */
+let stack=[];const isTab=t=>ORDER.includes(t),root=()=>stack[0]?.tab||tab;
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,X=v=>({transform:`translateX(${v}%)`}),Y=v=>({transform:`translateY(${v})`});
+let settle=()=>{};
+function glide(list,done,ms=300){
+  const A=calm()?[]:list.map(([e,a,b])=>e.animate([a,b],{duration:ms,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'}));let over=false;
+  const end=()=>{if(over)return;over=true;settle=()=>{};done?.();A.forEach(a=>a.cancel())};settle=end;
+  if(!A.length)return end();Promise.all(A.map(a=>a.finished)).then(end,()=>{});setTimeout(end,ms+250);
+}
+/* 휴대폰의 뒤로 가기 단추로도 닫혀요 */
+let depth=0,skip=0;
+const setHash=()=>{try{if(location.hash!='#'+tab)history.replaceState(history.state,'','#'+tab)}catch{}};
+const push=()=>{depth++;try{history.pushState({d:depth},'')}catch{}};
+const unpush=n=>{if(!n)return;depth=Math.max(0,depth-n);skip++;setTimeout(()=>{skip=0;setHash()},600);try{history.go(-n)}catch{}};
+addEventListener('popstate',()=>{if(skip){skip--;setHash();return}if(sheetOn)unsheet(true);else if(detail)undrill(true);else if(stack.length)leave(true)});
+const refocus=f=>{const root=detail?$('detail'):view,b=f&&[...root.querySelectorAll(`[data-a="${f.a}"]`)].find(b=>b.dataset.v==f.v);(b||root).focus({preventScroll:true})};
+function ghost(from,under){
+  settle();const g=from.cloneNode(true),y=from.scrollTop;g.removeAttribute('id');g.className='layer '+(under?'under':'ghost');g.hidden=false;g.inert=true;g.setAttribute('aria-hidden','true');
+  g.querySelectorAll('[id]').forEach(e=>{if(!e.closest('defs'))e.removeAttribute('id')});
+  $('stage')[under?'prepend':'append'](g);g.scrollTop=y;return g;
+}
+function axis(from,dir,swap,to=view){
+  const g=ghost(from);swap();glide([[g,X(0),X(-100*dir)],[to,X(100*dir),X(0)]],()=>g.remove());
+}
+const BACK={...X(-25),opacity:.5},FRONT={...X(0),opacity:1};
+/* 햄버거 메뉴 화면으로 들어가기 */
+function enter(t,f){
+  const from=detail?$('detail'):view,g=ghost(from,true),snap={tab,cur,y:view.scrollTop,op:[...view.querySelectorAll('details')].filter(d=>d.open).map(d=>d.id),f,h:true,detail,dy:$('detail').scrollTop};
+  if(detail){detail=null;$('detail').hidden=true;$('detail').innerHTML=''}
+  stack.push(snap);push();tab=t;render(true);setHash();view.focus({preventScroll:true});
+  glide([[view,X(100),X(0)],[g,FRONT,BACK]],()=>g.remove());
+}
+/* 뒤로: n개 앞 화면으로 돌아가고, 보던 위치와 펼친 칸을 되살려요 */
+function leave(byBack,all){
+  if(!stack.length)return;txt();const g=ghost(detail?$('detail'):view),n=all?stack.length:1,out=stack.splice(-n),p=out[0];let k=out.filter(x=>x.h).length+(all?out.filter(x=>x.detail).length:0);
+  if(detail){detail=null;$('detail').hidden=true;$('detail').innerHTML='';k++}
+  tab=p.tab;cur=p.cur;render(true);p.op.forEach(i=>{const d=$(i);if(d)d.open=true});view.scrollTop=p.y;
+  const to=!all&&p.detail?$('detail'):view;if(to!=view){detail=p.detail;to.hidden=false;render();to.scrollTop=p.dy}
+  if(!byBack&&k)unpush(k);else setHash();
+  glide([[g,X(0),X(100)],[to,BACK,FRONT]],()=>g.remove(),260);refocus(p.f);
+}
+function drill(k,v,f){
+  settle();detail={k,v,f};push();$('detail').hidden=false;render();$('detail').scrollTop=0;view.inert=true;$('detail').focus({preventScroll:true});
+  glide([[$('detail'),X(100),X(0)],[view,{...X(0),opacity:1},{...X(-25),opacity:.5}]]);
+}
+function undrill(byBack){
+  if(!detail)return;settle();const f=detail.f;detail=null;if(!byBack)unpush(1);render();
+  glide([[$('detail'),X(0),X(100)],[view,{...X(-25),opacity:.5},{...X(0),opacity:1}]],()=>{$('detail').hidden=true;$('detail').innerHTML=''},260);refocus(f);
+}
+const under=()=>[document.querySelector('#app>header'),$('stage'),$('timer'),$('bar')];
+function sheet(k,d,f){
+  settle();sheetOn={k,d,f};push();$('wrap').hidden=false;render();$('sbody').scrollTop=0;under().forEach(e=>e.inert=true);$('sheet').focus({preventScroll:true});
+  glide([[$('sheet'),Y('100%'),Y('0')],[$('shade'),{opacity:0},{opacity:1}]]);
+}
+function unsheet(byBack,from='0'){
+  if(!sheetOn)return;const a=document.activeElement;if($('sheet').contains(a))a.blur();txt();settle();const f=sheetOn.f;sheetOn=null;if(!byBack)unpush(1);under().forEach(e=>e.inert=false);render();
+  glide([[$('sheet'),Y(from),Y('100%')],[$('shade'),{opacity:1},{opacity:0}]],()=>{$('wrap').hidden=true;$('sbody').innerHTML='';$('sheet').style.transform=''},240);refocus(f);
+}
+$('back').onclick=()=>detail?undrill():leave();$('sclose').onclick=()=>unsheet();$('shade').onclick=()=>unsheet();
+{let y0=null,dy=0;const g=$('grip'),s=$('sheet');
+ g.onpointerdown=e=>{if(e.target.closest('button'))return;settle();y0=e.clientY;dy=0;g.setPointerCapture(e.pointerId)};
+ g.onpointermove=e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);s.style.transform=`translateY(${dy}px)`};
+ g.onpointerup=g.onpointercancel=()=>{if(y0==null)return;y0=null;if(dy>90)unsheet(false,dy+'px');else{const d=dy;s.style.transform='';if(d)glide([[s,Y(d+'px'),Y('0')]],null,160)}}}
+
+function render(top){
+  if(!ready){view.inert=true;view.innerHTML=scene();return}
+  const a=document.activeElement;if(!top&&a&&$('app').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)){stale=true;return}
+  stale=false;view.inert=!!detail;const y=view.scrollTop,fa=a?.dataset?.a,fv=a?.dataset?.v,inV=view.contains(a),inL=fa&&($('detail').contains(a)?'detail':$('sheet').contains(a)?'sheet':'');
+  $('title').textContent=TABS[tab];const op=top?[]:[...view.querySelectorAll('details')].map(d=>[d.id,d.open]);
+  view.innerHTML={home:vHome,today:vToday,log:vLog,food:vFood,trend:vTrend,weeks:vWeeks,how:vHow,test:vTest,guide:vGuide}[tab]();op.forEach(([i,v])=>{const d=$(i);if(d)d.open=v});
+  view.scrollTop=top?0:y;chart();paint();
+  if(inV&&fa)[...view.querySelectorAll(`[data-a="${fa}"]`)].find(b=>b.dataset.v==fv)?.focus({preventScroll:true});
+  if(inL)[...$(inL).querySelectorAll(`[data-a="${fa}"]`)].find(b=>b.dataset.v==fv)?.focus({preventScroll:true});
+  document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab==(b.closest('#bar')?root():tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+const menu=o=>{$('menu').hidden=!o;$('burger').setAttribute('aria-expanded',o);$('burger').setAttribute('aria-label',o?'메뉴 닫기':'메뉴 열기')};
+$('burger').onclick=()=>{const o=$('menu').hidden;menu(o);if(o)$('menu').querySelector('[aria-current],button').focus()};
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(!$('menu').hidden){menu(false);$('burger').focus()}else if(sheetOn)unsheet();else if(detail)undrill();else if(stack.length)leave()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('header,#menu'))menu(false)});
+const go=(t,f)=>{
+  if(!TABS[t])return;txt();menu(false);
+  if(t==tab&&!sheetOn)return detail?undrill():void view.scrollTo({top:0,behavior:calm()?'auto':'smooth'});
+  if(!isTab(t))return enter(t,f);
+  if(stack.length&&t==root())return leave(false,true);
+  const from=detail?$('detail'):view,dir=Math.sign(ORDER.indexOf(t)-ORDER.indexOf(root())),n=(detail?1:0)+stack.filter(x=>x.h).length+stack.filter(x=>x.detail).length;
+  axis(from,dir,()=>{stack=[];if(detail){detail=null;$('detail').hidden=true;$('detail').innerHTML=''}tab=t;render(true);view.focus({preventScroll:true})});
+  if(n)unpush(n);else setHash();
+};
+function start(v,keep){if(!/^\d{4}-\d\d-\d\d$/.test(v))return;const old=S.cfg?.start;if(old==v)return;save('settings',{...(S.cfg||{}),start:v});if(old)toast(`시작일을 ${fmt(v)}로 바꿨어요.`,()=>{save('settings',{...S.cfg,start:old});render()});if(!keep)cur=today();render(!old&&!keep)}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);$('copied').textContent=ok}catch{const d=$('dump');d.hidden=false;d.value=t;d.select();$('copied').textContent='아래 글을 길게 눌러 복사하세요.'}}
+let tt;function toast(t,undo){clearTimeout(tt);$('ttext').textContent=t;$('tundo').hidden=!undo;$('tundo').onclick=()=>{$('toast').hidden=true;undo?.()};$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,undo?9000:5000)}
+const ACT={
+  tab(v){go(v,{a:'tab',v})},start,
+  sheet(v){if(sheetOn){txt();sheetOn.k=v;render();$('sbody').scrollTop=0;return}sheet(v,tab=='home'||tab=='weeks'?today():cur,{a:'sheet',v})},week(v){drill('week',+v,{a:'week',v})},move(v){drill('move',+v,{a:'move',v})},
+  sput(){const t=$('sdate');if(!t.value||check(t)){$('e-sdate').textContent='2020~2099년 사이만 돼요';t.focus();return}const v=t.value;unsheet();start(v,true)},
+  shut(){const b=[...$('sbody').querySelectorAll('input')].find(t=>check(t));if(b&&sheetOn.k!='wipe')return b.focus();unsheet()},
+  jump(v){$(v).scrollIntoView({block:'start'})},food(){cur=today();go('food')},resugar(){sheet('log',today(),{a:'resugar'});$('moreg').open=true;settle();$('g-pre').focus()},
+  meal(v){fm=v;render()},
+  addfood(){document.activeElement?.blur?.();const n=$('f-name'),c=$('f-carb');if(!n.value.trim()){$('e-f-name').textContent='음식 이름을 적어 주세요.';n.focus();return}if(check(c)){c.focus();return}const N=n.value.trim(),C=c.value===''?null:r1(+c.value);fd={n:'',c:''};addFood(N,C)},
+  again(v){const x=RF[v];addFood(x.n,x.c)},
+  pick(v){const [i,j]=v.split('-');addFood(EX[i][4][j],EX[i][3])},
+  delfood(v){const s=C(),o=foods(day(s));edit(s,r=>{r.food=foods(r).filter(x=>x.id!=v);delete r.meals});render();toast('음식을 지웠어요.',()=>{edit(s,r=>{r.food=o});render()})},
+  read(v){const i=+v;if(detail?.k!='topic')return drill('topic',i,{a:'read',v});
+    const o=GR.flat();axis($('detail'),Math.sign(o.indexOf(i)-o.indexOf(detail.v))||1,()=>{detail.v=i;detail.f={a:'read',v};render();$('detail').scrollTop=0;$('detail').focus({preventScroll:true})},$('detail'))},
+  med(v){const s=sheetOn?sheetOn.d:tab=='home'?today():cur;edit(s,r=>{r.meds={...r.meds,[v]:!r.meds?.[v]}});render()},
+  medadd(){const e=$('mnew'),n=e.value.trim();if(!n||MEDS().length>=12){$('e-mnew').textContent=n?'12개까지 넣을 수 있어요.':'약 이름을 적어 주세요.';e.focus();return}setC(c=>{c.medItems=[...MEDS(),{id:'m'+Date.now().toString(36),name:n}]});render()},
+  meddel(v){const old=MEDS();setC(c=>{c.medItems=old.filter(m=>m.id!=v)});render();toast('약 이름을 지웠어요.',()=>{setC(c=>{c.medItems=old});render()})},
+  delday(){txt();const s=C(),old=S.days[s];save(s,{date:s});render(true);toast('이날 기록을 지웠어요.',()=>{save(s,old);render()})},
+  put(){document.activeElement?.blur?.();txt();const I=[...rt().querySelectorAll('[data-g],[data-b]')],bad=I.filter(t=>check(t))[0];if(bad){const d=bad.closest('details');if(d)d.open=true;$('saved').textContent='빨간 글씨가 있는 칸을 고쳐 주세요.';bad.focus();return}if(!I.some(t=>t.value)&&!any(day(C()))){$('saved').textContent='숫자를 한 칸 이상 적어 주세요.';I[0].focus();return}putF(I);const al=tip(day(C()).g)+bpTip(day(C()));if(sheetOn&&!al){unsheet();toast('기록을 저장했어요.');return}render();$('saved').textContent=al?'저장했어요. 붉은 테두리 안내를 확인해 주세요.':'저장했어요.';if(sheetOn&&al)$(tip(day(C()).g)?'tip':'btip').scrollIntoView({block:'center'})},
+  now(){if(sheetOn)sheetOn.d=today();else cur=today();render()},goto(v){sheet('log',v,{a:'goto',v})},day(v){txt();const d=add(C(),+v);if(sheetOn)sheetOn.d=d;else cur=d;render()},
+  tick(v){edit(cur,r=>{r.done[v]=!r.done[v];if(v=='walk'&&r.done.walk)r.min=planOn(cur).walk});render()},
+  min(v){edit(cur,r=>{r.min=Math.min(300,Math.max(1,(+r.min||0)+ +v))});render()},
+  run(){next()},more(){more=!more;render()},span(v){span=+v;render()},
+  easy(v){const e={...(S.cfg.easy||{})};if(e[v])delete e[v];else e[v]=true;save('settings',{...S.cfg,easy:e});render();toast(e[v]?'이 주를 쉬운 계획으로 바꿨어요.':'원래 계획으로 되돌렸어요.')},
+  async wipe(){const K=[...Object.keys(S.days),'settings'];T=null;tkeep();tick();
+    if(!local){try{for(const k of K){delete pend[k];await col.doc(k).delete()}}catch{unsheet();toast('다 지우지 못했어요. 잠시 뒤 다시 해 주세요.');return}}
+    S.cfg=null;S.days={};if(local)ls.set(LK,S);unsheet();toast('기록을 모두 지웠어요.')},
+  sum(){const t=totals(),K=DK(),st=a=>{const v=a.filter(Boolean);return v.length?`평균 ${avg(v)}, 최저 ${Math.min(...v)}, 최고 ${Math.max(...v)} (${v.length}번)`:'기록 없음'},R=K.map(k=>S.days[k]),bp=R.filter(r=>+r.b?.sys&&+r.b?.dia),w=last(d=>+d.b?.wt);
+    copy([`혈당과 운동 요약 (${today()})`,`기간: ${K.find(k=>any(S.days[k]))||today()}부터`,`공복 혈당: ${st(R.map(r=>+r.g?.fast))}`,`식후 2시간 혈당: ${st(R.flatMap(r=>POST.map(f=>+r.g?.[f])))}`,`혈압: ${bp.length?`평균 ${avg(bp.map(r=>+r.b.sys))}/${avg(bp.map(r=>+r.b.dia))} (${bp.length}번)`:'기록 없음'}`,`체중: ${w?w.v+'kg ('+w.k+')':'기록 없음'}`,`운동: ${t.d}일, 걷기 ${t.m}분, 근력 ${t.s}번`,`당화혈색소: 처음 ${tv('a1c.cur')||'-'}%, 3개월 뒤 ${tv('a1c.m3')||'-'}%`,'혈당 단위 mg/dL, 본인이 잰 값'].join('\n'),'요약을 복사했어요. 메모장이나 문자에 붙여 넣으세요.')},
+  copy(){copy([COL.map(c=>c[0]),...rows()].map(r=>r.join('\t')).join('\n'),'복사했어요. 엑셀에 붙여 넣으세요.')},
+  async csv(){const say2=t=>{const e=$('copied');if(e)e.textContent=t},x=String.fromCharCode(0xfeff)+[COL.map(c=>c[0]),...rows()].map(r=>r.map(c=>'"'+c.replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    let dl=null;try{dl=await window.claude?.use?.('downloads')}catch{}
+    if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/csv;charset=utf-8'}));a.download='MY-SUGAR-Cody-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return say2('내려받기를 시작했어요. 안 되면 위의 복사 단추를 써 주세요.')}
+    try{await dl.save({filename:'MY-SUGAR-Cody-'+today()+'.csv',data:x});say2('파일을 저장했어요.')}catch(e){say2(e?.code=='declined'?'저장을 취소했어요.':'파일을 저장하지 못했어요. 다시 눌러 주세요.')}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ae=document.activeElement;if(ae!=b&&/INPUT|TEXTAREA/.test(ae?.tagName))ae.blur();if(b.dataset.tab){if(ready){const t=b.dataset.tab;txt();if(isTab(t)&&t!=root())cur=today();go(t)}}else if(b.dataset.a)ACT[b.dataset.a](b.dataset.v)});
+const putF=I=>edit(C(),r=>I.forEach(t=>{const o=t.dataset.g?r.g:r.b,k=t.dataset.g||t.dataset.b;if(t.value!=='')o[k]=+t.value;else delete o[k]}));
+$('app').addEventListener('change',e=>{const t=e.target,x=t.dataset;if(x.x)return txt();if(check(t))return;
+  if(x.g||x.b){putF([t]);$('saved').textContent='저장했어요.';/* 안내가 바로 나타나면 단추가 밀려 안 눌려요. 잠깐 뒤에 바꿔요 */const s=C();setTimeout(()=>{if(s!=C()||!$('tip'))return;[['tip',tip(day(s).g)],['btip',bpTip(day(s))]].forEach(([i,h])=>{$(i).innerHTML=h;$(i).hidden=!h})},400)}
+  else if(x.t)setC(c=>{c.t[x.t]=t.value.trim()});
+  else if(x.mn)setC(c=>{c.medItems=MEDS().map(m=>m.id==x.mn?{...m,name:t.value.trim()}:m)});
+  else if(t.id=='cgoal'){setC(c=>{c.carb=Math.round(+t.value)});stale=true}
+  else if(t.id=='sdate'&&!sheetOn&&t.value){t.blur();start(t.value)}
+});
+/* 글 칸(식사, 메모)은 0.8초 쉬면 저장해요 */
+let nt,nd;function txt(){if(!nd)return;clearTimeout(nt);const {s,k,v}=nd;nd=null;if(k=='memo')setC(c=>{c.memo=v});else edit(s,r=>{if(k=='note')r.note=v;})}
+$('app').addEventListener('input',e=>{const t=e.target,bad=check(t),k=t.dataset.x;if(t.id=='gq'){gq=t.value;$('found').innerHTML=found()}if(t.id=='f-name')fd.n=t.value;if(t.id=='f-carb')fd.c=t.value;if(!k)return;if(nd&&nd.k!=k)txt();if(bad){nd=null;clearTimeout(nt);return}nd={s:C(),k,v:t.value};clearTimeout(nt);nt=setTimeout(txt,800)});
+$('app').addEventListener('focusout',()=>{txt();setTimeout(()=>{if(stale)render()},250)});
+$('app').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.isComposing&&/^f-/.test(e.target.id))ACT.addfood()});
+window.addEventListener('hashchange',()=>{if(ready&&fromHash()!=tab)go(fromHash())});
+let seen=today();const newDay=()=>{if(seen!=today()){txt();if(cur==seen)cur=today();seen=today();render()}};document.addEventListener('visibilitychange',()=>{if(document.hidden)return txt();newDay();tick();if(T?.end)awake()});
+
+/* ---------- 타이머: 남은 단계를 차례로 이어서 해요 ---------- */
+let ac,lock,phase=-1;const tkeep=()=>ls.set(LK+'-t',T);
+const left=()=>T.end?Math.max(0,T.end-Date.now()):T.left;
+const sound=()=>{try{ac??=new AudioContext();ac.resume()}catch{}};
+function beep(n=3){try{for(let i=0;i<n;i++){const t=ac.currentTime+i*.35,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)}}catch{}try{navigator.vibrate?.(200)}catch{}}
+async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+function next(){
+  const s=planOn(cur).steps.find(s=>!day(cur).done?.[s[0]]);
+  if(!s||cur!=today()){tend();render();return}
+  sound();awake();phase=-1;T={k:s[0],n:s[1],d:s[3],m:s[2],s:cur,end:Date.now()+s[2]*6e4};tkeep();tick();render();
+}
+function tend(){T=null;tkeep();try{lock?.release()}catch{}lock=null;$('timer').hidden=true}
+const mark=(t,m)=>edit(t.s,r=>{r.done[t.k]=true;if(t.k=='walk')r.min=m});
+function finish(){ /* 시간이 다 됐을 때 */
+  const t=T,late=Date.now()-t.end;
+  if(late>6*36e5){tend();toast('지난번 타이머는 기록하지 않았어요. 했다면 동그라미를 눌러 주세요.');render();return}
+  mark(t,t.m);beep();cur=t.s;
+  if(late<6e4)next();else{tend();toast(`${t.n} 시간이 끝나 했다고 적었어요. 안 했다면 ✓를 다시 누르세요.`);render()}
+  if(!T&&late<6e4)toast('오늘 운동을 모두 마쳤어요.');
+}
+function tick(){
+  $('timer').hidden=!T;if(!T)return;const l=left(),s=Math.ceil(l/1000);
+  if(T.n.includes('번갈아')){const p=Math.floor((T.m*6e4-l)/18e4)%2;if(p!=phase){if(phase>=0&&T.end)beep(p?1:2);phase=p}$('tname').textContent=p?'지금은 천천히 걷기':'지금은 빠르게 걷기'}else $('tname').textContent=T.n;
+  $('tdesc').textContent=T.d||'';$('tleft').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('tbar').style.width=100-l/(T.m*600)+'%';$('tpause').textContent=T.end?'멈춤':'계속';
+  if(s<=0&&ready&&T.end)finish();
+}
+$('tpause').onclick=()=>{if(T.end){T.left=left();T.end=0}else{T.end=Date.now()+T.left;sound();awake()}tkeep();tick()};
+const spent=()=>Math.round((T.m*6e4-left())/6e4);
+$('tnext').onclick=()=>{if(!ready)return;const t=T;cur=t.s;mark(t,Math.max(1,spent()));next();if(!T)toast('오늘 운동을 모두 마쳤어요.')};
+$('tstop').onclick=()=>{const t=T,m=spent();if(ready&&t.k=='walk'&&m>=5){mark(t,m);toast(`걸은 시간 ${m}분을 적었어요.`)}else toast('타이머를 껐어요. 이 단계는 적지 않았어요.');tend();render()};
+setInterval(tick,500);setInterval(newDay,30000);
+const ro=new ResizeObserver(chart);ro.observe(view);
+if(!isTab(tab)){stack=[{tab:'home',cur,y:0,op:[]}]}
+render();tick();boot();
+}
+</script>
+</body></html>
